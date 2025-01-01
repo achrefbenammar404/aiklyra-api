@@ -1,4 +1,4 @@
-from src.services.conversational_agent.llms.llm import LLM
+from src.services.third_party_services.llms.llm import LLM
 from typing import Union, List, Dict, AsyncIterator, Any
 from openai import  AsyncAzureOpenAI
 from src.config.settings import get_settings

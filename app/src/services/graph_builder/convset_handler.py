@@ -1,4 +1,4 @@
-from src.services.third_party_services.llms import CollectionLLM
+from src.services.third_party_services.llms.llm_collection import CollectionLLM
 from src.services.graph_builder.conversations import Utterance , Conversation
 from src.services.graph_builder.embedding import embed_sentences
 from src.config.settings import get_settings

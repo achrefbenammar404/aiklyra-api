@@ -1,6 +1,6 @@
-from src.services.conversational_agent.llms.llm import LLM
+from src.services.third_party_services.llms.llm import LLM
 from typing import Union, List, Dict, AsyncIterator, Any
-from src.services.conversational_agent.llms import azure_non_openai_llm , azure_openai_llm , groq_llms, google_llm
+from src.services.third_party_services.llms import azure_non_openai_llm , azure_openai_llm , groq_llms, google_llm
 from src.config.settings import get_settings
 from src.logger.logger import get_logger
 

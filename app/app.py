@@ -3,7 +3,7 @@ import uvicorn
 from fastapi import FastAPI
 from fastapi.responses import PlainTextResponse
 from src.logger.logger import get_logger
-from src.routers import  router_conversation_flow_analysis
+from src.routers import  router_conversation_flow_analysis , router_api_key
 from src.config.settings import get_settings
 settings = get_settings()
 logger = get_logger(__file__)
@@ -22,6 +22,7 @@ ascii_art ="""
 app = FastAPI()
 
 logger.info(f"Starting App : \n {ascii_art}")
+app.include_router(router_api_key.router, prefix="/api-keys", tags=["API Key Management"])
 app.include_router(router_conversation_flow_analysis.router, prefix="/conversation-flow-analysis", tags=["Conversation Flow Analysis"])
 logger.info("App Ready")
 

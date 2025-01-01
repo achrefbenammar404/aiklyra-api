@@ -36,6 +36,10 @@ MANIFEST
 pip-log.txt
 pip-delete-this-directory.txt
 
+# file structure 
+file_structure.txt
+extract_files.py
+
 # Unit test / coverage reports
 htmlcov/
 .tox/

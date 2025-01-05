@@ -22,4 +22,8 @@ class EmbedderCollection:
             model_name="text-embedding-ada-002",
             api_version="2023-05-15"
         ),
+        "text-embedding-3-small" : AzureOpenAIEmbedder(
+            model_name="text-embedding-3-small",
+            api_version="2023-05-15"
+        ),
     }

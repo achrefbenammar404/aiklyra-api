@@ -1,6 +1,6 @@
-from src.services.third_party_services.llms.llm_collection import CollectionLLM
+from src.services.third_party_services.llms import CollectionLLM , LLM
+from src.services.third_party_services.text_embedding import TextEmbeddingModel
 from src.services.graph_builder.conversations import Utterance , Conversation
-from src.services.graph_builder.embedding import embed_sentences
 from src.config.settings import get_settings
 from sklearn.metrics import silhouette_score
 from src.logger.logger import get_logger
@@ -8,6 +8,7 @@ from scipy.spatial.distance import cdist
 from typing import List, Dict, Optional
 from sklearn.cluster import KMeans
 import numpy as np
+import asyncio
 import uuid
 import json 
 
@@ -30,7 +31,7 @@ class ConvSetHandler:
     def get_conversation_by_id(self, conversation_id: uuid.UUID) -> Optional[Conversation]:
         return self.conversation_index.get(conversation_id)
 
-    async def calculate_embeddings(self , model = "text-embedding-ada-002"):
+    async def calculate_embeddings(self , model : TextEmbeddingModel ):
         """
         Calculates embeddings for each utterance in all conversations using batch embedding requests.
         """
@@ -42,8 +43,9 @@ class ConvSetHandler:
         # If there are utterances to process
         if utterances_to_embed:
             sentences = [str(utterance) for utterance in utterances_to_embed]
-            embeddings = embed_sentences(sentences , model = model )
-            
+            embeddings_tasks = [model.generate_embedding(text=sentence) for sentence in sentences]
+            embeddings = await asyncio.gather(*embeddings_tasks)
+
             # Assign embeddings back to utterances
             for utterance, embedding in zip(utterances_to_embed, embeddings):
                 utterance.embedding = embedding
@@ -51,7 +53,7 @@ class ConvSetHandler:
         else:
             logger.info("No new utterances to embed.")
 
-    async def cluster_embeddings(self, min_clusters: int = 2, max_clusters: int = 10, top_k: int = 5):
+    async def cluster_embeddings(self, llm : LLM , min_clusters: int = 2, max_clusters: int = 10, top_k: int = 5 ):
         """
         Clusters embeddings, identifies intents for each cluster by extracting top-K closest utterances, 
         and assigns the common intent to each cluster.
@@ -102,7 +104,7 @@ class ConvSetHandler:
         kmeans = KMeans(n_clusters=best_num_clusters, random_state=42)
         final_cluster_ids = kmeans.fit_predict(embeddings_array)
         cluster_centers = kmeans.cluster_centers_
-
+        intent_extraction_tasks = []
         # Assign cluster IDs and determine intents for each cluster
         for cluster_id in range(best_num_clusters):
             cluster_utterances = [
@@ -115,17 +117,18 @@ class ConvSetHandler:
             top_k_utterances = [cluster_utterances[i] for i in top_k_indices]
             
             # Extract intent for the cluster using the LLM
-            intent = await self._extract_intent_from_utterances(top_k_utterances)
-            self.intent_by_cluster_id[cluster_id] = intent
-
-            # Assign cluster ID to each utterance
+            intent_extraction_tasks.append(self._extract_intent_from_utterances(top_k_utterances , llm)) 
+        intents = await asyncio.gather(*intent_extraction_tasks)
+        
+        for cluster_id in range(best_num_clusters):
+            self.intent_by_cluster_id[cluster_id] = intents[cluster_id]
             for utterance in cluster_utterances:
                 utterance.cluster_id = cluster_id
-            logger.info(f"Intent for cluster {cluster_id}: {intent}")
+            logger.info(f"Intent for cluster {cluster_id}: {intents[cluster_id]}")
 
         logger.info(f"Optimal number of clusters determined by Silhouette Score: {best_num_clusters}")
 
-    async def _extract_intent_from_utterances(self, utterances: List[Utterance], model: str = "gpt-4o") -> str:
+    async def _extract_intent_from_utterances(self, utterances: List[Utterance], model: LLM) -> str:
         """
         Extracts a common intent from a list of top-K utterances in a cluster by calling the LLM.
 
@@ -137,23 +140,19 @@ class ConvSetHandler:
             str: The common intent extracted from the given utterances.
         """
         try:
-            llm = CollectionLLM.llm_collection[model]
-            client = llm.client
             prompt = f"you will be given some utterances from a conversation between a customer support agent and clients from a specific company. you need to extract the intent of these utterances, your output is a simple short phrase describing the common overall intent of these utterances , replace any proper name or specification with the category of the object (for example when given the name Alice , you replace it with 'Customer Name'): \n"
             for idx , utterance in enumerate(utterances):
                 prompt += "- " + str(utterance) + "\n"
-            completion = await client.chat.completions.create(
-                model="gpt-4o",
-                messages=[
-                    {"role": "system", "content": "You are an AI agent specializing in intent and motive recoginition , you will be given utterances of a customer support agent from conversations with clients designed to output JSON."},
-                    {"role": "user", "content": prompt}],
-                response_format={ "type": "json_object" },
-            )
+            messages=[
+                {"role": "system", "content": "You are an AI agent specializing in intent and motive recoginition , you will be given utterances of a customer support agent from conversations with clients designed to output JSON."},
+                {"role": "user", "content": prompt}
+            ]
+            response = await model.get_response(messages=messages , stream = False)
             try : 
-                return json.loads(completion.choices[0].message.content)["intent"]
+                return json.loads(response)["intent"]
             except Exception as e : 
                 print(f"error reading completion response")
-                return completion.choices[0].message.content
+                return response 
             
         except Exception as e:
             logger.error(f"Error in intent extraction: {e}")

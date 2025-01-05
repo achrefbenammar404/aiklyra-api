@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     # MongoDB Connection String
     MONGODB_CONNECTION_STRING: str
 
+    # Models of choice 
+    EMBEDDING_MODEL_NAME : str 
+    LABELING_MODEL_NAME : str 
     class Config:
         env_file = ".env"
         extra = "ignore"

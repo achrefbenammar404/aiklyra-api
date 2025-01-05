@@ -54,6 +54,8 @@ async def analyse_conversation_flow(
             max_clusters=request.max_clusters,
             top_k_nearest_to_centroid=request.top_k_nearest_to_centroid,
             tau=request.tau,
+            label_model_name=settings.LABELING_MODEL_NAME,
+            embedding_model_name=settings.EMBEDDING_MODEL_NAME
         )
         return result
 

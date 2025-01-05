@@ -38,19 +38,16 @@ class AzureOpenAIEmbedder(TextEmbeddingModel):
         Returns:
             List[float]: The embedding vector.
         """
-        try:
-            response = await self.client.embeddings.create(
-                model=self.model_name,
-                input=text
-            )
-            embedding = response.data[0].embedding
-            if normalize:
-                norm = sum(x**2 for x in embedding) ** 0.5
-                embedding = [x / norm for x in embedding]
-            return embedding
-        except Exception as e:
-            logger.error(f"Error in {self.model_name} generate_embedding: {str(e)}")
-            raise
+        response = await self.client.embeddings.create(
+            model=self.model_name,
+            input=text
+        )
+        embedding = response.data[0].embedding
+        if normalize:
+            norm = sum(x**2 for x in embedding) ** 0.5
+            embedding = [x / norm for x in embedding]
+        return embedding
+
 
     async def get_info(self) -> Dict[str, Any]:
         """

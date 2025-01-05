@@ -1,4 +1,4 @@
-# ConvoLens
+# Aethra API
 ## Conversation Flow Analysis FastAPI Application
 
 This repository contains a FastAPI application designed to analyze conversation data for insights into **conversation flow**, **topic clustering**, and **intent extraction**. The app leverages various Large Language Models (LLMs), including OpenAI’s GPT models and others hosted on Azure, Google, and Groq, to generate embeddings and extract meaningful intents from conversation data.

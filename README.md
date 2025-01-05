@@ -195,7 +195,6 @@ Once the application is running, you can access:
   },
   "min_clusters": 5,
   "max_clusters": 10,
-  "embedding_model": "text-embedding-ada-002",
   "top_k_nearest_to_centroid": 10,
   "tau": 0.1
 }
@@ -216,7 +215,6 @@ curl -X POST "http://localhost:8002/conversation-flow-analysis/analyse-conversat
        },
        "min_clusters": 5,
        "max_clusters": 10,
-       "embedding_model": "text-embedding-ada-002",
        "top_k_nearest_to_centroid": 10,
        "tau": 0.1
      }'

@@ -14,11 +14,11 @@ class EmbedderCollection:
     """
     embedder_collection: Dict[str, TextEmbeddingModel] = {
         # -------AZURE-HOSTED EMBEDDERS-------- #
-        "embedding-model-1": AzureOpenAIEmbedder(
+        "text-embedding-3-large": AzureOpenAIEmbedder(
             model_name="text-embedding-3-large",
             api_version="2023-05-15"
         ),
-        "embedding-model-2": AzureOpenAIEmbedder(
+        "text-embedding-ada-002" : AzureOpenAIEmbedder(
             model_name="text-embedding-ada-002",
             api_version="2023-05-15"
         ),

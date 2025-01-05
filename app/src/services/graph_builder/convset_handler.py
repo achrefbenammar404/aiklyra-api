@@ -119,8 +119,10 @@ class ConvSetHandler:
             # Extract intent for the cluster using the LLM
             intent_extraction_tasks.append(self._extract_intent_from_utterances(top_k_utterances , llm)) 
         intents = await asyncio.gather(*intent_extraction_tasks)
-        
         for cluster_id in range(best_num_clusters):
+            cluster_utterances = [
+                utterance for utterance, label in zip(utterances, final_cluster_ids) if label == cluster_id
+            ]
             self.intent_by_cluster_id[cluster_id] = intents[cluster_id]
             for utterance in cluster_utterances:
                 utterance.cluster_id = cluster_id
@@ -147,9 +149,13 @@ class ConvSetHandler:
                 {"role": "system", "content": "You are an AI agent specializing in intent and motive recoginition , you will be given utterances of a customer support agent from conversations with clients designed to output JSON."},
                 {"role": "user", "content": prompt}
             ]
-            response = await model.get_response(messages=messages , stream = False)
+            response = ""
+            async for part in model.get_response(messages=messages, stream=False):
+                response += part    
+            response_dict = process_llm_json_response(response)
+
             try : 
-                return json.loads(response)["intent"]
+                return response_dict["intent"]
             except Exception as e : 
                 print(f"error reading completion response")
                 return response 
@@ -157,3 +163,33 @@ class ConvSetHandler:
         except Exception as e:
             logger.error(f"Error in intent extraction: {e}")
             return ""
+
+
+
+def process_llm_json_response(response: str) -> dict:
+    """
+    Processes an LLM response containing JSON and returns it as a Python dictionary.
+
+    Args:
+        response (str): The response from the LLM, expected to be a JSON-like string enclosed in markdown-style code blocks.
+
+    Returns:
+        dict: The parsed JSON data as a Python dictionary.
+
+    Raises:
+        ValueError: If the response is not a valid JSON or doesn't match the expected format.
+    """
+    try:
+        # Strip markdown code block markers (```json\n...\n```)
+        if response.startswith("```json") and response.endswith("```"):
+            json_content = response.strip("```json").strip("```").strip()
+        else:
+            json_content = response.strip()
+
+        # Parse the JSON string into a Python dictionary
+        parsed_data = json.loads(json_content)
+        return parsed_data
+    except json.JSONDecodeError as e:
+        raise ValueError(f"Failed to decode JSON from LLM response: {e}")
+    except Exception as e:
+        raise ValueError(f"An error occurred while processing the LLM response: {e}")

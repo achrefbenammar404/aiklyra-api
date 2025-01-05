@@ -24,11 +24,12 @@ async def analyse_conversation(
         embedder : TextEmbeddingModel = EmbedderCollection.embedder_collection[embedding_model_name]
     except KeyError as e : 
         logger.error(f"Error occured in analyse converstaion : {e}")
+        return 
     input_data_manager = ConvSetHandler(conversation_data=conversation_data)
 
     await input_data_manager.calculate_embeddings(embedder)
 
-    await input_data_manager.cluster_embeddings(min_clusters=min_clusters, max_clusters=max_clusters , top_k = top_k_nearest_to_centroid , label_model = llm)
+    await input_data_manager.cluster_embeddings(min_clusters=min_clusters, max_clusters=max_clusters , top_k = top_k_nearest_to_centroid , llm = llm)
 
     graph_manager = GraphManager(input_data_manager=input_data_manager , min_weight = tau)
 

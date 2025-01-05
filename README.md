@@ -142,46 +142,23 @@ This application relies on environment variables for API keys and model settings
 You should have a `.env` file (for **local** environment) with content like:
 
 ```bash
-ENVIRONMENT=local
+#Pythonsetup
+PYTHONPATH=${PYTHONPATH}:.
 
-# Azure GPT-4
-BASE_URL_GPT_FOUR="https://YOUR-AZURE-OPENAI-ENDPOINT"
-API_KEY_GPT_FOUR="YOUR_AZURE_OPENAI_API_KEY"
-API_VERSION_GPT_FOUR="YOUR_API_VERSION"
+#azure
+AZURE_OPENAI_ENDPOINT="..."
+AZURE_OPENAI_API_KEY="..."
 
-# Azure GPT-4o
-BASE_URL_GPT_FOURO="https://YOUR-AZURE-OPENAI-ENDPOINT"
-API_KEY_GPT_FOURO="YOUR_AZURE_OPENAI_API_KEY"
-API_VERSION_GPT_FOURO="YOUR_API_VERSION"
+#environment
+ENVIRONMENT="local"
 
-# GPT-3.5 Turbo Instruct
-BASE_URL_GPT_THREEFIVE_TURBO_INSTRUCT="..."
-API_KEY_GPT_THREEFIVE_TURBO_INSTRUCT="..."
-API_VERSION_GPT_THREEFIVE_TURBO_INSTRUCT="..."
-
-# LLAMA 3-70B Instruct
-ENDPOINT_LLAMA_THREE_SEVENZEROB_INSTRUCT="..."
-API_KEY_LLAMA_THREE_SEVENZEROB_INSTRUCT="..."
-
-# Mistral Nemo
-ENDPOINT_MISTRAL_NEMO="..."
-API_KEY_MISTRAL_NEMO="..."
-
-# Phi 3.5 Mini Instruct
-ENDPOINT_PHI_THREEFIVE_MINI_INSTRUCT="..."
-API_KEY_PHI_THREEFIVE_MINI_INSTRUCT="..."
-
-# GROQ
-GROQ_API_KEY="..."
-
-# Google
-GOOGLE_API_KEY="..."
-
-# OpenAI Embedding
-OPENAI_API_KEY="..."
-
-# MongoDB
+#MongoDb connection String 
 MONGODB_CONNECTION_STRING="..."
+
+
+# Models of choice 
+EMBEDDING_MODEL_NAME="..."
+LABELING_MODEL_NAME="..."
 ```
 
 - The `ENVIRONMENT` variable can be set to `local`, `dev`, or `prod`.  

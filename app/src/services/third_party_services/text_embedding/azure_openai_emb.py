@@ -1,0 +1,64 @@
+from src.services.third_party_services.text_embedding.text_emb import TextEmbeddingModel
+from typing import List, Dict, Any
+from openai import AsyncAzureOpenAI
+from src.config.settings import get_settings
+from src.logger.logger import get_logger
+
+logger = get_logger(__file__)
+settings = get_settings()
+
+
+class AzureOpenAIEmbedder(TextEmbeddingModel):
+    def __init__(self, model_name: str, api_version: str, model_provider: str = "azure"):
+        """
+        Azure OpenAI Embedder for generating text embeddings.
+
+        Args:
+            model_name (str): The name of the embedding model.
+            api_version (str): The API version of the Azure OpenAI endpoint.
+            model_provider (str): The provider of the model. Defaults to "azure".
+        """
+        super().__init__(model_name, model_provider, api_version)
+        self.client = AsyncAzureOpenAI(
+            azure_endpoint=settings.AZURE_OPENAI_ENDPOINT,
+            api_key=settings.AZURE_OPENAI_API_KEY,
+            api_version=api_version
+        )
+
+    async def generate_embedding(self, text: str, normalize: bool = False) -> List[float]:
+        """
+        Generate embeddings for a given text using Azure OpenAI.
+
+        Args:
+            text (str): The input text for embedding.
+            normalize (bool): Whether to normalize the embedding vector. Defaults to False.
+
+        Returns:
+            List[float]: The embedding vector.
+        """
+        try:
+            response = await self.client.embeddings.create(
+                model=self.model_name,
+                input=text
+            )
+            embedding = response.data[0].embedding
+            if normalize:
+                norm = sum(x**2 for x in embedding) ** 0.5
+                embedding = [x / norm for x in embedding]
+            return embedding
+        except Exception as e:
+            logger.error(f"Error in {self.model_name} generate_embedding: {str(e)}")
+            raise
+
+    async def get_info(self) -> Dict[str, Any]:
+        """
+        Retrieve information about the Azure OpenAI embedding model.
+
+        Returns:
+            Dict[str, Any]: A dictionary containing the model name, provider, and API version.
+        """
+        return {
+            "model_name": self.model_name,
+            "model_provider": self.model_provider,
+            "api_version": self.api_version,
+        }

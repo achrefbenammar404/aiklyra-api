@@ -1,6 +1,6 @@
 from src.services.third_party_services.llms.llm import LLM
 from typing import Union, List, Dict, AsyncIterator, Any
-from openai import  AsyncAzureOpenAI
+from openai import  AsyncAzureOpenAI 
 from src.config.settings import get_settings
 from src.logger.logger import get_logger
 from src.utils.utils import process_model_name
@@ -10,14 +10,13 @@ logger = get_logger(__file__)
 settings = get_settings()
 
 class AzureOpenAILLM(LLM):
-    def __init__(self, model_name: str):
+    def __init__(self, model_name: str , api_version : str , model_provider : str = "azure"):
         self.model_name = model_name
-        self.model_provider = "azure"
-        key = process_model_name(model_name)
+        self.model_provider = model_provider
         self.client = AsyncAzureOpenAI(
-            base_url=getattr(settings , f"BASE_URL_{key}"),
-            api_key=getattr(settings , f"API_KEY_{key}"),
-            api_version=getattr(settings , f"API_VERSION_{key}")
+            azure_endpoint=settings.AZURE_OPENAI_ENDPOINT,
+            api_key=settings.AZURE_OPENAI_API_KEY,
+            api_version=api_version
         )
 
     async def get_response(

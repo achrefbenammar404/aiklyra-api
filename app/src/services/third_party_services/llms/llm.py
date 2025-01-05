@@ -9,7 +9,7 @@ settings = get_settings()
 
 
 class LLM(ABC):
-    def __init__(self, model_name: str, model_provider: str):
+    def __init__(self, model_name: str, model_provider: str , api_version : str ):
         """ 
         Args:
             model_name (str): The name of the model.
@@ -18,6 +18,7 @@ class LLM(ABC):
         self.model_name = model_name
         self.model_provider = model_provider
         self.client = None
+        self.api_version = api_version
 
     @abstractmethod
     async def get_response(

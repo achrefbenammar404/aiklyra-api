@@ -3,6 +3,7 @@ from typing import List, Dict, Any
 from openai import AsyncAzureOpenAI
 from src.config.settings import get_settings
 from src.logger.logger import get_logger
+from src.services.third_party_services.exponential_backoff import exponential_backoff
 
 logger = get_logger(__file__)
 settings = get_settings()
@@ -24,7 +25,8 @@ class AzureOpenAIEmbedder(TextEmbeddingModel):
             api_key=settings.AZURE_OPENAI_API_KEY,
             api_version=api_version
         )
-
+        
+    @exponential_backoff(retries=10, backoff_in_seconds=2, max_backoff=16)
     async def generate_embedding(self, text: str, normalize: bool = False) -> List[float]:
         """
         Generate embeddings for a given text using Azure OpenAI.

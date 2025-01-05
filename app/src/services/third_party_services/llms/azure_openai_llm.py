@@ -5,7 +5,7 @@ from src.config.settings import get_settings
 from src.logger.logger import get_logger
 from src.utils.utils import process_model_name
 from typing import AsyncIterator
-
+from src.services.third_party_services.exponential_backoff import exponential_backoff
 logger = get_logger(__file__)
 settings = get_settings()
 
@@ -18,7 +18,8 @@ class AzureOpenAILLM(LLM):
             api_key=settings.AZURE_OPENAI_API_KEY,
             api_version=api_version
         )
-
+        
+    @exponential_backoff(retries=10, backoff_in_seconds=2, max_backoff=16)
     async def get_response(
         self,
         messages: List[Dict[str, Any]], 

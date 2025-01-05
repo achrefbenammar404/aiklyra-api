@@ -1,4 +1,4 @@
-from src.services.third_party_services.llms import CollectionLLM , LLM
+from src.services.third_party_services.llms import CollectionLLM , LLM , pre_process_llm_output
 from src.services.third_party_services.text_embedding import TextEmbeddingModel
 from src.services.graph_builder.conversations import Utterance , Conversation
 from src.config.settings import get_settings
@@ -152,7 +152,7 @@ class ConvSetHandler:
             response = ""
             async for part in model.get_response(messages=messages, stream=False):
                 response += part    
-            response_dict = process_llm_json_response(response)
+            response_dict = pre_process_llm_output(response)
 
             try : 
                 return response_dict["intent"]
@@ -163,33 +163,3 @@ class ConvSetHandler:
         except Exception as e:
             logger.error(f"Error in intent extraction: {e}")
             return ""
-
-
-
-def process_llm_json_response(response: str) -> dict:
-    """
-    Processes an LLM response containing JSON and returns it as a Python dictionary.
-
-    Args:
-        response (str): The response from the LLM, expected to be a JSON-like string enclosed in markdown-style code blocks.
-
-    Returns:
-        dict: The parsed JSON data as a Python dictionary.
-
-    Raises:
-        ValueError: If the response is not a valid JSON or doesn't match the expected format.
-    """
-    try:
-        # Strip markdown code block markers (```json\n...\n```)
-        if response.startswith("```json") and response.endswith("```"):
-            json_content = response.strip("```json").strip("```").strip()
-        else:
-            json_content = response.strip()
-
-        # Parse the JSON string into a Python dictionary
-        parsed_data = json.loads(json_content)
-        return parsed_data
-    except json.JSONDecodeError as e:
-        raise ValueError(f"Failed to decode JSON from LLM response: {e}")
-    except Exception as e:
-        raise ValueError(f"An error occurred while processing the LLM response: {e}")

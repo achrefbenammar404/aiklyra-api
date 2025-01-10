@@ -1,6 +1,6 @@
-from fastapi import APIRouter, HTTPException, Depends, Request
-from src.schemas import ConversationFlowAnalysisRequestFilterAndReconnect , BaseConversationFlowAnalysisRequest 
-from src.services.main_services.service_conversation_flow_analysis import analyse_conversation_filter_and_reconnect , base_analyse_conversation
+from fastapi import APIRouter, HTTPException, Depends
+from src.schemas import BaseConversationFlowAnalysisRequest 
+from src.services.main_services.service_conversation_flow_analysis import base_analyse_conversation
 from src.logger.logger import get_logger
 from src.config.settings import get_settings
 from pymongo import MongoClient
@@ -64,27 +64,3 @@ async def base_analyse_conversation_flow(
         raise HTTPException(status_code=500, detail=f"Error occurred in Analyse conversation flow: {e}")
 
 
-@router.post("/analyse-conversation-flow-filter-reconnect")
-async def analyse_conversation_flow(
-    request: ConversationFlowAnalysisRequestFilterAndReconnect,
-    api_key: str = Depends(verify_and_deduct_credits),  
-):
-    try:
-        conversation_data_dict = {
-            conv_id: [utterance.model_dump() for utterance in utterances]
-            for conv_id, utterances in request.conversation_data.items()
-        }
-        result = await analyse_conversation_filter_and_reconnect(
-            conversation_data=conversation_data_dict,
-            min_clusters=request.min_clusters,
-            max_clusters=request.max_clusters,
-            top_k_nearest_to_centroid=request.top_k_nearest_to_centroid,
-            tau=request.tau,
-            label_model_name=settings.LABELING_MODEL_NAME,
-            embedding_model_name=settings.EMBEDDING_MODEL_NAME
-        )
-        return result
-
-    except Exception as e:
-        logger.error(f"Error occurred in Analyse conversation flow: {e}")
-        raise HTTPException(status_code=500, detail=f"Error occurred in Analyse conversation flow: {e}")

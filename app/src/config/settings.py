@@ -27,6 +27,14 @@ class Settings(BaseSettings):
     # Models of choice 
     EMBEDDING_MODEL_NAME : str 
     LABELING_MODEL_NAME : str 
+    
+    
+    # Truncate the embedding vector ratio 
+    TRUNCATE_DIM_EMBEDDING : float 
+    
+    # Test Params 
+    url_test : str 
+    api_key_test : str 
     class Config:
         env_file = ".env"
         extra = "ignore"

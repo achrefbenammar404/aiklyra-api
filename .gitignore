@@ -173,3 +173,4 @@ cython_debug/
 
 # PyPI configuration file
 .pypirc
+app/test/performance/test_response_time.ipynb

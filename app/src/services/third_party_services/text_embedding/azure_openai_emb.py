@@ -19,6 +19,7 @@ class AzureOpenAIEmbedder(TextEmbeddingModel):
             api_version (str): The API version of the Azure OpenAI endpoint.
             model_provider (str): The provider of the model. Defaults to "azure".
         """
+        self.truncate_ratio = settings.TRUNCATE_DIM_EMBEDDING
         super().__init__(model_name, model_provider, api_version)
         self.client = AsyncAzureOpenAI(
             azure_endpoint=settings.AZURE_OPENAI_ENDPOINT,
@@ -43,9 +44,16 @@ class AzureOpenAIEmbedder(TextEmbeddingModel):
             input=text
         )
         embedding = response.data[0].embedding
+        
+        # Truncate based on class attribute `self.truncate`
+        if hasattr(self, "truncate_ratio") and 0 < self.truncate_ratio <= 1:
+            truncate_to = int(len(embedding) * self.truncate_ratio)
+            embedding = embedding[:truncate_to]
+        
         if normalize:
             norm = sum(x**2 for x in embedding) ** 0.5
             embedding = [x / norm for x in embedding]
+        
         return embedding
 
 

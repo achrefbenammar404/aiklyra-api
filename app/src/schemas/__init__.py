@@ -1,1 +1,1 @@
-from .schema_conversation_flow_analysis import ConversationFlowAnalysisRequest
+from .schema_conversation_flow_analysis import ConversationFlowAnalysisRequestFilterAndReconnect , BaseConversationFlowAnalysisRequest

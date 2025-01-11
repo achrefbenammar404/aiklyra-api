@@ -10,6 +10,11 @@ services:
       - 8002
     networks:
       - app_network
+    deploy:
+      resources:
+        limits:
+          memory: 6g
+          cpus: "2.0"  # 2 CPUs
 
   nginx:
     build:
@@ -20,7 +25,13 @@ services:
       - "80:80"
     networks:
       - app_network
+    deploy:
+      resources:
+        limits:
+          memory: 6g
+          cpus: "2.0"  # 2 CPUs
 
 networks:
   app_network:
     driver: bridge
+

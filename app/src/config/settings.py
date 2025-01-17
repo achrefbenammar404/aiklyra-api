@@ -38,6 +38,9 @@ class Settings(BaseSettings):
     
     # Initial Credit Offered to an API 
     INIT_CREDIT : str 
+    
+    # AETHRA_SECURE_KEY for credit system operations 
+    AETHRA_SECURE_KEY : str 
     class Config:
         env_file = ".env"
         extra = "ignore"

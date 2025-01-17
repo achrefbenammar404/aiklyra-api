@@ -42,8 +42,10 @@ async def generate_api_key(user_id: str, authorization: str = Depends(validate_s
     """
 
     new_key = secrets.token_hex(32)  # Generate a secure key
-    db.api_keys.insert_one({"user_id": user_id, "api_key": new_key, "credits": settings.INIT_CREDIT})
+    # Explicitly cast INIT_CREDIT to int to ensure it's stored as an integer
+    db.api_keys.insert_one({"user_id": user_id, "api_key": new_key, "credits": int(settings.INIT_CREDIT)})
     return {"api_key": new_key}
+
 
 
 @router.post("/add-credits")

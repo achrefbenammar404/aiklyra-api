@@ -19,8 +19,6 @@ def validate_secure_key(authorization: str = Header(...)):
     Raises:
         HTTPException: If the secure key is missing or invalid.
     """
-    from src.config.settings import get_settings
-    settings = get_settings()
 
     if not authorization.startswith("Bearer "):
         raise HTTPException(status_code=401, detail="Invalid Authorization header format. Expected 'Bearer <SECURE_KEY>'.")
@@ -42,12 +40,6 @@ async def generate_api_key(user_id: str, authorization: str = Depends(validate_s
     Returns:
         dict: The newly generated API key.
     """
-    import secrets
-    from pymongo import MongoClient
-
-    settings = get_settings()
-    client = MongoClient(settings.MONGODB_CONNECTION_STRING)
-    db = client.api_service
 
     new_key = secrets.token_hex(32)  # Generate a secure key
     db.api_keys.insert_one({"user_id": user_id, "api_key": new_key, "credits": settings.INIT_CREDIT})
@@ -67,11 +59,6 @@ async def add_credits(api_key: str, credits: int, authorization: str = Depends(v
     Returns:
         dict: A success message if credits were added successfully.
     """
-    from pymongo import MongoClient
-
-    settings = get_settings()
-    client = MongoClient(settings.MONGODB_CONNECTION_STRING)
-    db = client.api_service
 
     result = db.api_keys.update_one({"api_key": api_key}, {"$inc": {"credits": credits}})
     if result.matched_count == 0:

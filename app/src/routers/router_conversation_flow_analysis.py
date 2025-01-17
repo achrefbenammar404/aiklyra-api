@@ -89,15 +89,24 @@ async def base_analyse_conversation_flow(
         HTTPException: If an internal server error occurs.
     """
     try:
-        # Prepare conversation data for analysis
-        conversation_data_dict = {
-            conv_id: [utterance.model_dump() for utterance in utterances]
+        filtered_conversation_data = {
+            conv_id: [
+                utterance.model_dump()
+                for utterance in utterances
+                if request.role == "Any" or utterance.role == request.role
+            ]
             for conv_id, utterances in request.conversation_data.items()
         }
+        if all(len(utterances) == 0 for utterances in filtered_conversation_data.values()):
+            raise HTTPException(
+                status_code=400,
+                detail=f"No utterances found for role '{request.role}'. Please check the input data and try again."
+            )
 
-        # Perform conversation flow analysis
+        del request.conversation_data
+
         result = await base_analyse_conversation(
-            conversation_data=conversation_data_dict,
+            conversation_data=filtered_conversation_data,
             min_clusters=request.min_clusters,
             max_clusters=request.max_clusters,
             top_k_nearest_to_centroid=request.top_k_nearest_to_centroid,

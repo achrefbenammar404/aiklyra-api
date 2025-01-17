@@ -35,6 +35,9 @@ class Settings(BaseSettings):
     # Test Params 
     url_test : str 
     api_key_test : str 
+    
+    # Initial Credit Offered to an API 
+    INIT_CREDIT : str 
     class Config:
         env_file = ".env"
         extra = "ignore"

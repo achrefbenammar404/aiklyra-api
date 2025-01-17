@@ -11,7 +11,7 @@ router = APIRouter()
 @router.post("/generate-api-key")
 async def generate_api_key(user_id: str):
     new_key = secrets.token_hex(32)  # Generate a secure key
-    db.api_keys.insert_one({"user_id": user_id, "api_key": new_key, "credits": 100})
+    db.api_keys.insert_one({"user_id": user_id, "api_key": new_key, "credits": settings.INIT_CREDIT})
     return {"api_key": new_key}
 
 @router.post("/add-credits")

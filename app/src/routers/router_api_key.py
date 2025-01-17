@@ -49,21 +49,33 @@ async def generate_api_key(user_id: str, authorization: str = Depends(validate_s
 
 
 @router.post("/add-credits")
-async def add_credits(api_key: str, credits: int, authorization: str = Depends(validate_secure_key)):
+async def add_credits(
+    credits: int,
+    user_api_key: str = Header(..., alias="User-Api-Key"),
+    authorization: str = Depends(validate_secure_key)
+):
     """
     Adds credits to an existing API key.
 
     Args:
-        api_key (str): The API key to which credits should be added.
         credits (int): The number of credits to add.
+        user_api_key (str): The user's API key extracted from the `User-Api-Key` header.
+        admin_api_key (str): The admin's API key for secure authorization extracted from the `Authorization` header.
         authorization (str): The `Authorization` header containing the secure key.
 
     Returns:
         dict: A success message if credits were added successfully.
     """
+    # Ensure user_api_key is provided and valid
+    if not user_api_key:
+        raise HTTPException(
+            status_code=400, detail="User-Api-Key header is required."
+        )
 
-    result = db.api_keys.update_one({"api_key": api_key}, {"$inc": {"credits": credits}})
+    # Add credits to the user's API key
+    result = db.api_keys.update_one({"api_key": user_api_key}, {"$inc": {"credits": credits}})
     if result.matched_count == 0:
-        raise HTTPException(status_code=404, detail="API key not found")
+        raise HTTPException(status_code=404, detail="User API key not found")
+    
     return {"message": "Credits added successfully"}
 

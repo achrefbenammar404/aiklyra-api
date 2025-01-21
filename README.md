@@ -1,255 +1,205 @@
-# Aethra API
-## Conversation Flow Analysis FastAPI Application
+# **Aethra API**
 
-This repository contains a FastAPI application designed to analyze conversation data for insights into **conversation flow**, **topic clustering**, and **intent extraction**. The app leverages various Large Language Models (LLMs), including OpenAI’s GPT models and others hosted on Azure, Google, and Groq, to generate embeddings and extract meaningful intents from conversation data.
+## **Conversation Flow Analysis Application**
 
----
-
-## Table of Contents
-1. [Overview](#overview)  
-2. [Features](#features)  
-3. [Project Structure](#project-structure)  
-4. [Getting Started](#getting-started)  
-5. [Environment Variables & Configuration](#environment-variables--configuration)  
-6. [Usage & Endpoints](#usage--endpoints)  
-7. [How It Works](#how-it-works)  
-8. [License](#license)
+[![License](https://img.shields.io/badge/license-Business%20Source%20License-blue)](./LICENSE)  
+[![Python Version](https://img.shields.io/badge/python-3.10-blue)](https://www.python.org/downloads/release/python-3100/)  
+[![FastAPI](https://img.shields.io/badge/framework-FastAPI-green)](https://fastapi.tiangolo.com/)
 
 ---
 
-## Overview
+## **1. Overview**
 
-The **Conversation Flow Analysis** application reads user–agent conversation transcripts (utterances), embeds them into vector representations, and groups them into clusters. It then extracts high-level intents from those clusters to build a "flow graph" representing how conversations naturally progress from one topic/intent to another.
+The **Aethra API** is a FastAPI-based application designed to analyze conversation data and generate insights into conversation flow. The primary goal is to help businesses understand the natural progression of conversations by clustering topics, extracting intents, and visualizing flow graphs.  
 
-#### Key Objectives:
-- **Embedding**: Convert user and agent utterances into numerical vectors (embeddings) for further analysis.
-- **Clustering**: Group similar utterances together to identify coherent topics or intents.
-- **Intent Extraction**: Use an LLM to synthesize a short label or “intent” that captures each cluster's essence.
-- **Flow Analysis**: Build a directed graph to represent transitions between conversation clusters.
+### **Key Features:**
+- **Embedding and Clustering:** Leverages embeddings to group similar utterances into clusters.
+- **Intent Extraction:** Generates concise labels for conversation clusters using large language models (LLMs).
+- **Conversation Flow Graphs:** Visualizes topic transitions with directed graphs.
+- **Pluggable LLM Support:** Seamlessly integrates with OpenAI, Azure, Google, and Groq APIs.
+- **API Key Management:** Implements a robust API key system with usage tracking and credit deduction.
 
----
-
-## Features
-
-1. **FastAPI Service**  
-   - A fully operational FastAPI application that can be run locally or in production.
-   - Provides a straightforward REST endpoint to analyze conversation data.
-
-2. **LLM Integration**  
-   - Pluggable architecture for multiple LLM providers (Azure, Google, Groq, etc.) via a `CollectionLLM` registry.  
-   - Uses either OpenAI's `text-embedding-ada-002` or other configured models to generate embeddings.
-
-3. **Dynamic Clustering**  
-   - Clusters embeddings with KMeans, leveraging the silhouette score to choose the optimal number of clusters.
-
-4. **Intent Extraction**  
-   - Automatically generates an “intent label” for each cluster using a selected LLM.  
-   - Replaces real names or sensitive data with categories (e.g., “Customer Name”).
-
-5. **Conversation Flow Graph**  
-   - Builds a transition matrix of how conversations move from one cluster to another.  
-   - Creates a directed graph, prunes cycles and weak edges, and reconnects subgraphs.
-
-6. **Configurable Environment**  
-   - Loads environment-specific settings (`local`, `dev`, `prod`) from `.env` files.  
-   - Flexible integration with various third-party services (e.g., Azure, Google Generative AI, Groq).
+### **Target Audience:**
+- Data scientists and analysts working in customer support.
+- Developers integrating LLM-powered analytics into business applications.
+- Organizations seeking actionable insights from conversation data.
 
 ---
 
-## Project Structure
+## **2. Getting Started**
 
-```
-app
-│   app.py                        # FastAPI app entry point
-│   __init__.py
-│
-├── src
-│   ├── config
-│   │   ├── settings.py           # Pydantic-based settings & env loading
-│   │   └── __init__.py
-│   ├── logger
-│   │   ├── logger.py             # Custom colorized logger and logging decorators
-│   │   └── __init__.py
-│   ├── routers
-│   │   ├── router_conversation_flow_analysis.py # Router for the conversation-flow endpoint
-│   │   └── __init__.py
-│   ├── schemas
-│   │   ├── schema_conversation_flow_analysis.py # Pydantic models for request bodies
-│   │   └── __init__.py
-│   ├── services
-│   │   ├── graph_builder
-│   │   │   ├── conversations.py  # Conversation & Utterance classes
-│   │   │   ├── convset_handler.py# Main logic for embedding & clustering
-│   │   │   ├── embedding.py      # Embedding utility with openai API
-│   │   │   ├── graph_builder.py  # Constructs transition graph from clusters
-│   │   │   └── __init__.py
-│   │   ├── main_services
-│   │   │   └── service_conversation_flow_analysis.py # Endpoint logic orchestrating the process
-│   │   └── third_party_services
-│   │       └── llms
-│   │           ├── azure_non_openai_llm.py
-│   │           ├── azure_openai_llm.py
-│   │           ├── google_llm.py
-│   │           ├── groq_llms.py
-│   │           ├── llm.py
-│   │           ├── llm_collection.py
-│   │           └── __init__.py
-│   ├── utils
-│   │   ├── utils.py              # Additional utility functions
-│   │   └── __init__.py
-│   └── __init__.py
-└── __pycache__                   # Compiled Python bytecode (ignored in Git)
-```
+### **Prerequisites**
+- **Python 3.10+**
+- **Docker** (for containerized deployment)
+- **MongoDB** (as the backend database)
+- API credentials for LLM services (e.g., Azure OpenAI, OpenAI).
 
----
+### **Installation**
 
-## Getting Started
-
-### Prerequisites
-- **Python 3.9+** (recommended)
-- **pip** or **conda** to manage Python dependencies
-- [**virtualenv**](https://docs.python.org/3/library/venv.html) (recommended) or any other environment manager
-
-### Installation
-
-1. **Clone the repository**  
+1. **Clone the Repository**:
    ```bash
-   git clone https://github.com/yourusername/conversation-flow-analysis.git
-   cd conversation-flow-analysis
+   git clone https://github.com/yourusername/aethra-api.git
+   cd aethra-api
    ```
 
-2. **Create and activate a virtual environment**  
+2. **Set Up a Virtual Environment**:
    ```bash
    python -m venv venv
-   source venv/bin/activate     # On macOS/Linux
-   venv\Scripts\activate        # On Windows
+   source venv/bin/activate  # On macOS/Linux
+   venv\Scripts\activate     # On Windows
    ```
 
-3. **Install dependencies**  
+3. **Install Dependencies**:
    ```bash
    pip install -r requirements.txt
    ```
 
-   > If a `requirements.txt` doesn’t exist, install FastAPI, Uvicorn, scikit-learn, openai, etc. as needed.
-
-4. **Configure environment variables** in a `.env` file (see next section).
+4. **Configure Environment Variables**:
+   - Create a `.env` file with necessary credentials (e.g., API keys, database URL). Refer to the example in [`.env`](./.env).
 
 ---
 
-## Environment Variables & Configuration
+## **3. Usage Instructions**
 
-This application relies on environment variables for API keys and model settings.  
-You should have a `.env` file (for **local** environment) with content like:
+### **Running Locally**
 
+1. **Start the Server**:
+   ```bash
+   uvicorn app.app:app --host 0.0.0.0 --port 8000
+   ```
+2. **Access the API Documentation**:
+   Open [http://localhost:8000/docs](http://localhost:8000/docs) to explore available endpoints using the Swagger UI.
+
+### **Docker Deployment**
+
+1. **Build and Run the Application**:
+   ```bash
+   docker-compose up --build
+   ```
+2. **Access the Application**:
+   - HTTP: [http://localhost](http://localhost)
+   - HTTPS: [https://localhost](https://localhost)
+
+---
+
+## **4. Repository Structure**
+
+```plaintext
+├── app/
+│   ├── app.py                         # Entry point for the FastAPI app
+│   ├── src/                           # Core application logic
+│   │   ├── routers/                   # API route definitions
+│   │   ├── services/                  # Business logic and integrations
+│   │   ├── schemas/                   # Request and response models
+│   │   ├── config/                    # Configuration settings
+│   │   ├── logger/                    # Logging utilities
+│   │   └── utils/                     # Helper functions
+├── test/                              # Test files
+├── documentation/                     # Additional documentation
+├── Dockerfile                         # Dockerfile for FastAPI service
+├── nginx.conf                         # NGINX reverse proxy configuration
+├── docker-compose.yml                 # Docker Compose file for deployment
+├── requirements.txt                   # Python dependencies
+└── README.md                          # Project documentation
+```
+
+---
+
+## **5. API Endpoints**
+
+### **Root**
+- **GET `/`**: Returns an ASCII art banner confirming the server is running.
+
+### **Conversation Flow Analysis**
+- **POST `/conversation-flow-analysis/base_analyse-conversation-flow`**:
+  - **Description**: Analyzes conversation data to generate clusters and a flow graph.
+  - **Request Body**:
+    ```json
+    {
+      "conversation_data": {
+        "conversation_1": [
+          {"role": "user", "content": "Hi, I need help with my internet."},
+          {"role": "assistant", "content": "Sure, what's the issue?"}
+        ]
+      },
+      "min_clusters": 5,
+      "max_clusters": 10,
+      "top_k_nearest_to_centroid": 10
+    }
+    ```
+  - **Response**:
+    ```json
+    {
+      "transition_matrix": [[0, 1], [1, 0]],
+      "intent_by_cluster": {0: "Introduction", 1: "Issue Resolution"}
+    }
+    ```
+
+---
+
+## **6. Advanced Configuration**
+
+### **Environment Variables**
+Add the following keys to your `.env` file:
+```plaintext
+AZURE_OPENAI_ENDPOINT=<your_endpoint>
+AZURE_OPENAI_API_KEY=<your_api_key>
+MONGODB_CONNECTION_STRING=<your_mongodb_uri>
+EMBEDDING_MODEL_NAME=text-embedding-ada-002
+LABELING_MODEL_NAME=gpt-4o
+```
+
+### **Firewall Configuration**
+To ensure seamless communication between containers:
+1. **Disable UFW** (not recommended for production):
+   ```bash
+   sudo ufw disable
+   ```
+2. **Adjust UFW to Allow Docker Traffic**:
+   ```bash
+   sudo nano /etc/default/ufw
+   # Set DEFAULT_FORWARD_POLICY="ACCEPT"
+   sudo ufw allow in on docker0
+   sudo ufw reload
+   ```
+
+---
+
+## **7. Testing**
+
+### **Run Unit Tests**
 ```bash
-#Pythonsetup
-PYTHONPATH=${PYTHONPATH}:.
-
-#azure
-AZURE_OPENAI_ENDPOINT="..."
-AZURE_OPENAI_API_KEY="..."
-
-#environment
-ENVIRONMENT="local"
-
-#MongoDb connection String 
-MONGODB_CONNECTION_STRING="..."
-
-
-# Models of choice 
-EMBEDDING_MODEL_NAME="..."
-LABELING_MODEL_NAME="..."
+pytest
 ```
 
-- The `ENVIRONMENT` variable can be set to `local`, `dev`, or `prod`.  
-- Adjust any other environment-specific keys as required by your deployment.
+### **Verify MongoDB Connection**
+Use the script in `app/test/database/test_connection.py` to ensure the database connection is operational.
 
 ---
 
-## Usage & Endpoints
+## **8. Contributing**
 
-Once the application is running, you can access:
+We welcome contributions! Please follow these steps:
+1. **Fork the Repository**
+2. **Create a Branch**:
+   ```bash
+   git checkout -b feature/new-feature
+   ```
+3. **Submit a Pull Request**.
 
-1. **Root Endpoint**:  
-   **GET** `http://localhost:8002/`  
-   - Returns ASCII art to confirm the server is running.
-
-2. **Conversation Flow Analysis Endpoint**:  
-   **POST** `http://localhost:8002/conversation-flow-analysis/analyse-conversation-flow`  
-   - Expects a JSON body adhering to the `ConversationFlowAnalysisRequest` schema.  
-
-### Example Request Body
-
-```json
-{
-  "conversation_data": {
-    "conversation_1": [
-      { "role": "user", "content": "Hi, I'm having trouble with my internet." },
-      { "role": "assistant", "content": "I can help you with that. What's the issue?" },
-      { "role": "user", "content": "It's running very slowly and keeps disconnecting." }
-    ],
-    "conversation_2": [
-      { "role": "user", "content": "Hello, I'd like to upgrade my plan." },
-      { "role": "assistant", "content": "Sure, I can assist with that. Which plan do you currently have?" }
-    ]
-  },
-  "min_clusters": 5,
-  "max_clusters": 10,
-  "top_k_nearest_to_centroid": 10,
-  "tau": 0.1
-}
-```
-
-### Example Curl Command
-
-```bash
-curl -X POST "http://localhost:8002/conversation-flow-analysis/analyse-conversation-flow" \
-     -H "Content-Type: application/json" \
-     -d '{
-       "conversation_data": {
-         "conversation_1": [
-           {"role": "user", "content": "Hi, I'm having trouble with my internet."},
-           {"role": "assistant", "content": "I can help you with that. What's the issue?"},
-           {"role": "user", "content": "It's running very slowly and keeps disconnecting."}
-         ]
-       },
-       "min_clusters": 5,
-       "max_clusters": 10,
-       "top_k_nearest_to_centroid": 10,
-       "tau": 0.1
-     }'
-```
-
-A successful request returns a JSON with:
-- **`transition_matrix`**: A 2D list representing the transition probabilities between clusters.  
-- **`intent_by_cluster`**: A mapping of cluster IDs to short string descriptions (intents).
+Refer to the [CONTRIBUTING.md](./CONTRIBUTING.md) (if available) for detailed guidelines.
 
 ---
 
-## How It Works
+## **9. License**
 
-1. **Load Conversation Data**  
-   - The request body includes `conversation_data`, a mapping of conversation IDs to lists of utterances.
-
-2. **Embeddings Generation**  
-   - Uses OpenAI or other selected LLM (e.g., `text-embedding-ada-002`) to create embeddings for each utterance.
-
-3. **Clustering**  
-   - Clusters these embeddings via KMeans, searching from `min_clusters` to `max_clusters`.
-   - Chooses the best cluster count using the silhouette score.
-
-4. **Intent Extraction**  
-   - For each cluster, picks the top-K utterances closest to the cluster centroid.
-   - Calls an LLM (e.g., Azure GPT-4, GPT-4o) to generate a summarized “intent” for the cluster.
-
-5. **Conversation Flow Graph**  
-   - Builds a transition matrix based on how utterances in a conversation progress cluster by cluster.
-   - Generates a directed graph, removes cycles’ weakest edges, and reconnects any subgraphs.
+This project is licensed under the **Business Source License**. See the [LICENSE](./LICENSE) file for details.
 
 ---
 
-## License Aethra Proprietary License
+## **10. Acknowledgments**
 
-All rights to this software are owned by Aethra. Unauthorized copying of this software, via any medium, is strictly prohibited. Any distribution, modification, or usage (including commercial use) by parties outside Aethra is expressly disallowed unless a formal written license is granted by Aethra. This software is confidential and proprietary.
+Special thanks to:
+- The **Aethra** team for their vision and support.
+- OpenAI, Azure, and Google for providing excellent APIs.
 
-For inquiries about usage or licensing, please contact Aethra directly.

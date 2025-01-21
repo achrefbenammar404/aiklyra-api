@@ -23,4 +23,4 @@ COPY . /app
 EXPOSE 8002
 
 # Command to run the FastAPI app with Gunicorn
-CMD ["gunicorn", "-k", "uvicorn.workers.UvicornWorker", "-w", "4", "-b", "0.0.0.0:8002", "app.app:app"]
+CMD ["gunicorn", "-k", "uvicorn.workers.UvicornWorker", "-w", "4", "-b", "0.0.0.0:8000", "app.app:app"]

@@ -1,4 +1,4 @@
-# **Aethra API**
+# **Aiklyra API**
 
 ## **Conversation Flow Analysis Application**
 
@@ -10,7 +10,7 @@
 
 ## **1. Overview**
 
-The **Aethra API** is a FastAPI-based application designed to analyze conversation data and generate insights into conversation flow. The primary goal is to help businesses understand the natural progression of conversations by clustering topics, extracting intents, and visualizing flow graphs.  
+The **Aiklyra API** is a FastAPI-based application designed to analyze conversation data and generate insights into conversation flow. The primary goal is to help businesses understand the natural progression of conversations by clustering topics, extracting intents, and visualizing flow graphs.  
 
 ### **Key Features:**
 - **Embedding and Clustering:** Leverages embeddings to group similar utterances into clusters.
@@ -38,8 +38,8 @@ The **Aethra API** is a FastAPI-based application designed to analyze conversati
 
 1. **Clone the Repository**:
    ```bash
-   git clone https://github.com/yourusername/aethra-api.git
-   cd aethra-api
+   git clone https://github.com/yourusername/aiklyra-api.git
+   cd aiklyra-api
    ```
 
 2. **Set Up a Virtual Environment**:
@@ -200,6 +200,5 @@ This project is licensed under the **Business Source License**. See the [LICENSE
 ## **10. Acknowledgments**
 
 Special thanks to:
-- The **Aethra** team for their vision and support.
+- The **Aiklyra** team for their vision and support.
 - OpenAI, Azure, and Google for providing excellent APIs.
-

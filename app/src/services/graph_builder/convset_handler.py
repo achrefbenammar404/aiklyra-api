@@ -30,7 +30,7 @@ class ConvSetHandler:
     def get_conversation_by_id(self, conversation_id: uuid.UUID) -> Optional[Conversation]:
         return self.conversation_index.get(conversation_id)
 
-    async def calculate_embeddings(self , model : TextEmbeddingModel ):
+    async def calculate_embeddings(self, model: TextEmbeddingModel):
         """
         Calculates embeddings for each utterance in all conversations using batch embedding requests.
         """
@@ -42,8 +42,14 @@ class ConvSetHandler:
         # If there are utterances to process
         if utterances_to_embed:
             sentences = [str(utterance) for utterance in utterances_to_embed]
-            embeddings_tasks = [model.generate_embedding(text=sentence) for sentence in sentences]
-            embeddings = await asyncio.gather(*embeddings_tasks)
+
+            # Process embeddings in batches
+            batch_size = settings.EMBEDDING_BATCH_SIZE  
+            embeddings = []
+            for i in range(0, len(sentences), batch_size):
+                batch = sentences[i:i + batch_size]
+                batch_embeddings = await model.batch_generate_embeddings(texts=batch)
+                embeddings.extend(batch_embeddings)
 
             # Assign embeddings back to utterances
             for utterance, embedding in zip(utterances_to_embed, embeddings):
@@ -51,6 +57,7 @@ class ConvSetHandler:
                 logger.info(f"Embedding calculated for Utterance ID {utterance.id}")
         else:
             logger.info("No new utterances to embed.")
+
 
     async def cluster_embeddings(self, llm : LLM , min_clusters: int = 2, max_clusters: int = 10, top_k: int = 5 ):
         """

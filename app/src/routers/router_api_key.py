@@ -67,7 +67,7 @@ async def add_credits(
         )
 
     # Add credits to the user's API key
-    result = db.api_keys.update_one({"api_key": user_api_key}, {"$inc": {"credits": credits}})
+    result = db.api_keys.update_one({"hashed_api_key": user_api_key}, {"$inc": {"credits": credits}})
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="User API key not found")
     

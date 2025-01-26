@@ -59,7 +59,7 @@ async def verify_and_deduct_credits(
     # Fetch all API keys for comparison
     api_keys = list(db.api_keys.find({}))
     for key_data in api_keys:
-        if verify_hashed_key(api_key, key_data["api_key"]):
+        if verify_hashed_key(api_key, key_data["hashed_api_key"]):
             # Deduct credits
             result = db.api_keys.update_one(
                 {"_id": key_data["_id"]},

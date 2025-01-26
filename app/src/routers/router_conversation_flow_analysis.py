@@ -33,44 +33,39 @@ async def base_analyse_conversation_flow(
     Raises:
         HTTPException: If an internal server error occurs.
     """
-    try:
-        # Determine the cost based on the request body
-        cost = determine_cost(request)
+    # Determine the cost based on the request body
+    cost = determine_cost(request)
 
-        # Verify API key and deduct credits
-        api_key_data = await verify_and_deduct_credits(authorization, cost)
+    # Verify API key and deduct credits
+    api_key_data = await verify_and_deduct_credits(authorization, cost)
 
-        # Filter conversation data based on role
-        filtered_conversation_data = {
-            conv_id: [
-                utterance.model_dump()
-                for utterance in utterances
-                if request.role == "Any" or utterance.role == request.role
-            ]
-            for conv_id, utterances in request.conversation_data.items()
-        }
+    # Filter conversation data based on role
+    filtered_conversation_data = {
+        conv_id: [
+            utterance.model_dump()
+            for utterance in utterances
+            if request.role == "Any" or utterance.role == request.role
+        ]
+        for conv_id, utterances in request.conversation_data.items()
+    }
 
-        # Check if there are any valid utterances
-        if all(len(utterances) == 0 for utterances in filtered_conversation_data.values()):
-            raise HTTPException(
-                status_code=400,
-                detail=f"No utterances found for role '{request.role}'. Please check the input data and try again."
-            )
-
-        # Remove conversation_data to avoid duplicating memory usage
-        del request.conversation_data
-
-        # Perform conversation flow analysis
-        result = await base_analyse_conversation(
-            conversation_data=filtered_conversation_data,
-            min_clusters=request.min_clusters,
-            max_clusters=request.max_clusters,
-            top_k_nearest_to_centroid=request.top_k_nearest_to_centroid,
-            label_model_name=settings.LABELING_MODEL_NAME,
-            embedding_model_name=settings.EMBEDDING_MODEL_NAME
+    # Check if there are any valid utterances
+    if all(len(utterances) == 0 for utterances in filtered_conversation_data.values()):
+        raise HTTPException(
+            status_code=400,
+            detail=f"No utterances found for role '{request.role}'. Please check the input data and try again."
         )
-        return result
 
-    except Exception as e:
-        logger.error(f"Error occurred in base analyse conversation flow: {e}")
-        raise HTTPException(status_code=500, detail="An error occurred while analyzing the conversation flow.")
+    # Remove conversation_data to avoid duplicating memory usage
+    del request.conversation_data
+
+    # Perform conversation flow analysis
+    result = await base_analyse_conversation(
+        conversation_data=filtered_conversation_data,
+        min_clusters=request.min_clusters,
+        max_clusters=request.max_clusters,
+        top_k_nearest_to_centroid=request.top_k_nearest_to_centroid,
+        label_model_name=settings.LABELING_MODEL_NAME,
+        embedding_model_name=settings.EMBEDDING_MODEL_NAME
+    )
+    return result

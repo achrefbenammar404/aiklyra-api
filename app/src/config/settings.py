@@ -41,6 +41,9 @@ class Settings(BaseSettings):
     
     # AETHRA_SECURE_KEY for credit system operations 
     AETHRA_SECURE_KEY : str 
+    
+    # Bacth Size for Embedding
+    EMBEDDING_BATCH_SIZE : int = 1024
     class Config:
         env_file = ".env"
         extra = "ignore"

@@ -1,5 +1,4 @@
-from fastapi import FastAPI, APIRouter, HTTPException, Depends, Header
-from fastapi_limiter import FastAPILimiter
+from fastapi import APIRouter, HTTPException, Depends, Header
 from fastapi_limiter.depends import RateLimiter
 from src.schemas import BaseConversationFlowAnalysisRequest
 from src.services.main_services.service_conversation_flow_analysis import base_analyse_conversation

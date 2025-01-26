@@ -5,7 +5,6 @@ from fastapi import FastAPI
 from fastapi.responses import PlainTextResponse
 from src.logger.logger import get_logger
 from fastapi_limiter import FastAPILimiter
-from fastapi_limiter.depends import RateLimiter
 from src.routers import  router_conversation_flow_analysis , router_api_key
 from src.config.settings import get_settings
 settings = get_settings()

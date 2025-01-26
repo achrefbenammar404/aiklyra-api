@@ -2,29 +2,16 @@ import secrets
 from fastapi import APIRouter, HTTPException , Header, Depends
 from src.config.settings import get_settings
 from src.services.api_security.utils import hash_api_key
+from src.services.api_security.api_key import validate_secure_key
+
+
 settings = get_settings()
 client = settings.get_mongo_client()
 db = client.api_service
 router = APIRouter()
 
 
-def validate_secure_key(authorization: str = Header(...)):
-    """
-    Validates the secure key provided in the `Authorization` header.
 
-    Args:
-        authorization (str): The `Authorization` header containing the secure key.
-
-    Raises:
-        HTTPException: If the secure key is missing or invalid.
-    """
-
-    if not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Invalid Authorization header format. Expected 'Bearer <SECURE_KEY>'.")
-
-    secure_key = authorization.split("Bearer ")[1]  # Extract the key
-    if secure_key != settings.AETHRA_SECURE_KEY:
-        raise HTTPException(status_code=403, detail="Forbidden: Invalid secure key")
 
 
 @router.post("/generate-api-key")

@@ -1,8 +1,11 @@
 import os
 import uvicorn
+import redis.asyncio as aioredis
 from fastapi import FastAPI
 from fastapi.responses import PlainTextResponse
 from src.logger.logger import get_logger
+from fastapi_limiter import FastAPILimiter
+from fastapi_limiter.depends import RateLimiter
 from src.routers import  router_conversation_flow_analysis , router_api_key
 from src.config.settings import get_settings
 settings = get_settings()
@@ -31,7 +34,12 @@ async def root():
     return ascii_art
 
 
-
+@app.on_event("startup")
+async def startup():
+    redis_client = aioredis.from_url(settings.REDIS_URL, encoding="utf-8", decode_responses=True)
+    await FastAPILimiter.init(redis_client)
+    
+    
 if __name__ == "__main__":
     try : 
         uvicorn.run(

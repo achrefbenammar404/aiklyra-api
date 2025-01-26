@@ -1,11 +1,12 @@
-from fastapi import APIRouter, HTTPException, Depends, Header
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, Header
+from fastapi_limiter import FastAPILimiter
+from fastapi_limiter.depends import RateLimiter
 from src.schemas import BaseConversationFlowAnalysisRequest
 from src.services.main_services.service_conversation_flow_analysis import base_analyse_conversation
 from src.logger.logger import get_logger
 from src.config.settings import get_settings
 from pymongo import MongoClient
 from typing import Annotated
-import json
 
 logger = get_logger(__file__)
 settings = get_settings()
@@ -70,7 +71,10 @@ async def check_and_deduct_credits(
     logger.info(f"Deducted {cost} credits from API key {api_key_data['api_key']}")
 
 
-@router.post("/base_analyse-conversation-flow")
+@router.post(
+    "/base_analyse-conversation-flow",
+    dependencies=[Depends(RateLimiter(times=10, seconds=60))],  # Rate limit: 10 requests per minute
+)
 async def base_analyse_conversation_flow(
     request: BaseConversationFlowAnalysisRequest,
     api_key_data: dict = Depends(check_and_deduct_credits),

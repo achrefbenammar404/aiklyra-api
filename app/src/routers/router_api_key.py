@@ -1,6 +1,9 @@
 import secrets
 from fastapi import APIRouter, HTTPException , Header, Depends
 from src.config.settings import get_settings
+from src.services.api_security.utils import hash_api_key
+from src.services.api_security.api_key import validate_secure_key
+
 
 settings = get_settings()
 client = settings.get_mongo_client()
@@ -8,41 +11,33 @@ db = client.api_service
 router = APIRouter()
 
 
-def validate_secure_key(authorization: str = Header(...)):
-    """
-    Validates the secure key provided in the `Authorization` header.
 
-    Args:
-        authorization (str): The `Authorization` header containing the secure key.
-
-    Raises:
-        HTTPException: If the secure key is missing or invalid.
-    """
-
-    if not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Invalid Authorization header format. Expected 'Bearer <SECURE_KEY>'.")
-
-    secure_key = authorization.split("Bearer ")[1]  # Extract the key
-    if secure_key != settings.AETHRA_SECURE_KEY:
-        raise HTTPException(status_code=403, detail="Forbidden: Invalid secure key")
 
 
 @router.post("/generate-api-key")
-async def generate_api_key(user_id: str, authorization: str = Depends(validate_secure_key)):
+async def generate_api_key(user_id: str, api_key_alias : str ,authorization: str = Depends(validate_secure_key)):
     """
     Generates a new API key for a given user.
 
     Args:
+        api_key_alias (str): The alias for the API key.
         user_id (str): The user ID for which the API key is to be generated.
         authorization (str): The `Authorization` header containing the secure key.
 
     Returns:
-        dict: The newly generated API key.
+        dict: The newly generated API key (plain-text).
     """
+    new_key = secrets.token_hex(32)  
+    hashed_key = hash_api_key(new_key)  
 
-    new_key = secrets.token_hex(32)  # Generate a secure key
-    # Explicitly cast INIT_CREDIT to int to ensure it's stored as an integer
-    db.api_keys.insert_one({"user_id": user_id, "api_key": new_key, "credits": int(settings.INIT_CREDIT)})
+    db.api_keys.insert_one(
+        {
+            "user_id": user_id, 
+            "api_key_alias" : api_key_alias ,
+            "hashed_api_key": hashed_key, 
+            "credits": int(settings.INIT_CREDIT)
+        }
+    )
     return {"api_key": new_key}
 
 
@@ -72,7 +67,7 @@ async def add_credits(
         )
 
     # Add credits to the user's API key
-    result = db.api_keys.update_one({"api_key": user_api_key}, {"$inc": {"credits": credits}})
+    result = db.api_keys.update_one({"hashed_api_key": user_api_key}, {"$inc": {"credits": credits}})
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="User API key not found")
     

@@ -46,6 +46,9 @@ class Settings(BaseSettings):
 
     # MongoDB Client
     _mongo_client: MongoClient = None
+    
+    # Charge Rate   
+    charge_rate : float
 
     class Config:
         env_file = ".env"

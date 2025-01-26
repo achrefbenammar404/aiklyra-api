@@ -1,10 +1,9 @@
 import secrets
 from fastapi import APIRouter, HTTPException , Header, Depends
-from pymongo import MongoClient
 from src.config.settings import get_settings
 
 settings = get_settings()
-client = MongoClient(settings.MONGODB_CONNECTION_STRING)
+client = settings.get_mongo_client()
 db = client.api_service
 router = APIRouter()
 

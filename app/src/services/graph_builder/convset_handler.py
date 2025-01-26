@@ -1,4 +1,4 @@
-from src.services.third_party_services.llms import CollectionLLM , LLM , pre_process_llm_output
+from src.services.third_party_services.llms import LLM , pre_process_llm_output
 from src.services.third_party_services.text_embedding import TextEmbeddingModel
 from src.services.graph_builder.conversations import Utterance , Conversation
 from src.config.settings import get_settings
@@ -10,7 +10,6 @@ from sklearn.cluster import KMeans
 import numpy as np
 import asyncio
 import uuid
-import json 
 
 # Configure settings and logger
 settings = get_settings()

@@ -16,12 +16,10 @@ azure-ai-inference==1.0.0b4
 PyYAML==6.0.2
 groq==0.11.0
 pytest==8.3.3
-plotly==5.24.1
 pyvis==0.3.2
 networkx==3.3
 numpy==1.26.4
 networkx==3.3
-plotly==5.24.1
 scikit-learn==1.5.2
 scipy==1.14.1
 gunicorn==23.0.0

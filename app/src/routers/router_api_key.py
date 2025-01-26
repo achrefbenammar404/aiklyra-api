@@ -15,25 +15,29 @@ router = APIRouter()
 
 
 @router.post("/generate-api-key")
-async def generate_api_key(user_id: str, authorization: str = Depends(validate_secure_key)):
+async def generate_api_key(user_id: str, api_key_alias : str ,authorization: str = Depends(validate_secure_key)):
     """
     Generates a new API key for a given user.
 
     Args:
+        api_key_alias (str): The alias for the API key.
         user_id (str): The user ID for which the API key is to be generated.
         authorization (str): The `Authorization` header containing the secure key.
 
     Returns:
         dict: The newly generated API key (plain-text).
     """
-    # Generate a new API key
-    new_key = secrets.token_hex(32)  # Generate a secure key
-    hashed_key = hash_api_key(new_key)  # Hash the API key
+    new_key = secrets.token_hex(32)  
+    hashed_key = hash_api_key(new_key)  
 
-    # Store the hashed key in the database
-    db.api_keys.insert_one({"user_id": user_id, "api_key": hashed_key, "credits": int(settings.INIT_CREDIT)})
-
-    # Return the plain-text API key to the user (not the hash)
+    db.api_keys.insert_one(
+        {
+            "user_id": user_id, 
+            "api_key_alias" : api_key_alias ,
+            "hashed_api_key": hashed_key, 
+            "credits": int(settings.INIT_CREDIT)
+        }
+    )
     return {"api_key": new_key}
 
 

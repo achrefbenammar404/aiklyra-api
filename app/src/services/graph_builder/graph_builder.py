@@ -1,11 +1,7 @@
 from src.services.graph_builder.convset_handler import ConvSetHandler
 from src.logger.logger import get_logger 
-from typing import Dict, List, Tuple
-from pyvis.network import Network
-import plotly.graph_objects as go
-import networkx as nx
 import numpy as np
-import json 
+
 
 logger = get_logger(__file__)
 

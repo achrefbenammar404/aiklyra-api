@@ -25,7 +25,7 @@ def determine_cost(request: BaseConversationFlowAnalysisRequest) -> int:
         for conv_id, utterances in request.conversation_data.items()
         for utterance in utterances
     )
-    cost = int( (total_words * settings.charge_rate / 1_000_000) * 10 )
+    cost = (total_words * settings.charge_rate / 1_000_000) * 10 
     return cost
 
 # Dependency to verify API key and deduct credits

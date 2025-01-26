@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException, Depends, Header
 from src.schemas import BaseConversationFlowAnalysisRequest
 from src.services.main_services.service_conversation_flow_analysis import base_analyse_conversation
+from src.services.api_security.utils import verify_hashed_key
 from src.logger.logger import get_logger
 from src.config.settings import get_settings
 from typing import Annotated
@@ -31,11 +32,16 @@ async def verify_api_key(authorization: Annotated[str, Header()]) -> dict:
         raise HTTPException(status_code=401, detail="Invalid Authorization header format. Expected 'Bearer <API_KEY>'.")
 
     api_key = authorization.split(" ")[1]  # Extract the API key
-    api_key_data = db.api_keys.find_one({"api_key": api_key})
-    if not api_key_data:
-        raise HTTPException(status_code=403, detail="Forbidden: Invalid API Key")
-    
-    return api_key_data
+
+    # Fetch all API keys for comparison
+    api_keys = list(db.api_keys.find({}))
+    for key_data in api_keys:
+        if verify_hashed_key(api_key, key_data["api_key"]):
+            return key_data
+
+    # If no match is found
+    raise HTTPException(status_code=403, detail="Forbidden: Invalid API Key")
+
 
 async def check_and_deduct_credits(
     request: BaseConversationFlowAnalysisRequest,

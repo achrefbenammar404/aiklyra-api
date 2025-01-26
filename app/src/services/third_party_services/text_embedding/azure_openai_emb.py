@@ -55,6 +55,37 @@ class AzureOpenAIEmbedder(TextEmbeddingModel):
             embedding = [x / norm for x in embedding]
         
         return embedding
+    @exponential_backoff(retries=10, backoff_in_seconds=2, max_backoff=16)
+    async def batch_generate_embeddings(self, texts: List[str], normalize: bool = False) -> List[List[float]]:
+        """
+        Generate embeddings for a batch of texts using Azure OpenAI.
+
+        Args:
+            texts (List[str]): The list of input texts for embedding.
+            normalize (bool): Whether to normalize the embedding vectors. Defaults to False.
+
+        Returns:
+            List[List[float]]: A list of embedding vectors.
+        """
+        response = await self.client.embeddings.create(
+            model=self.model_name,
+            input=texts
+        )
+        embeddings = [data.embedding for data in response.data]
+
+        # Truncate and normalize embeddings
+        if hasattr(self, "truncate_ratio") and 0 < self.truncate_ratio <= 1:
+            truncate_to = int(len(embeddings[0]) * self.truncate_ratio)
+            embeddings = [embedding[:truncate_to] for embedding in embeddings]
+        
+        if normalize:
+            normalized_embeddings = []
+            for embedding in embeddings:
+                norm = sum(x**2 for x in embedding) ** 0.5
+                normalized_embeddings.append([x / norm for x in embedding])
+            embeddings = normalized_embeddings
+
+        return embeddings
 
 
     async def get_info(self) -> Dict[str, Any]:

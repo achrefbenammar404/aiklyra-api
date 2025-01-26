@@ -46,7 +46,7 @@ class Settings(BaseSettings):
         extra = "ignore"
 
 
-#@lru_cache(maxsize=None)
+@lru_cache(maxsize=None)
 def get_settings() -> Settings:
     """
     Function to get and cache settings.

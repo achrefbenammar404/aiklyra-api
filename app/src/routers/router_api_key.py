@@ -1,7 +1,7 @@
 import secrets
 from fastapi import APIRouter, HTTPException , Header, Depends
 from src.config.settings import get_settings
-
+from src.services.api_security.utils import hash_api_key
 settings = get_settings()
 client = settings.get_mongo_client()
 db = client.api_service
@@ -37,12 +37,16 @@ async def generate_api_key(user_id: str, authorization: str = Depends(validate_s
         authorization (str): The `Authorization` header containing the secure key.
 
     Returns:
-        dict: The newly generated API key.
+        dict: The newly generated API key (plain-text).
     """
-
+    # Generate a new API key
     new_key = secrets.token_hex(32)  # Generate a secure key
-    # Explicitly cast INIT_CREDIT to int to ensure it's stored as an integer
-    db.api_keys.insert_one({"user_id": user_id, "api_key": new_key, "credits": int(settings.INIT_CREDIT)})
+    hashed_key = hash_api_key(new_key)  # Hash the API key
+
+    # Store the hashed key in the database
+    db.api_keys.insert_one({"user_id": user_id, "api_key": hashed_key, "credits": int(settings.INIT_CREDIT)})
+
+    # Return the plain-text API key to the user (not the hash)
     return {"api_key": new_key}
 
 

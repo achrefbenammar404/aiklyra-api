@@ -3,16 +3,14 @@ from src.schemas import BaseConversationFlowAnalysisRequest
 from src.services.main_services.service_conversation_flow_analysis import base_analyse_conversation
 from src.logger.logger import get_logger
 from src.config.settings import get_settings
-from pymongo import MongoClient
 from typing import Annotated
-import json
 
 logger = get_logger(__file__)
 settings = get_settings()
 router = APIRouter()
 
 # MongoDB setup
-client = MongoClient(settings.MONGODB_CONNECTION_STRING)
+client = settings.get_mongo_client()
 db = client.api_service
 
 # Dependency to verify API key

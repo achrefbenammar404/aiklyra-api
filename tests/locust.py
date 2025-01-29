@@ -3,6 +3,7 @@ import json
 import random
 
 class ConversationFlowAnalysisUser(HttpUser):
+    host = "http://localhost:8002"
     wait_time = between(1, 3)  # Simulate real user wait times
 
     @task
@@ -13,12 +14,11 @@ class ConversationFlowAnalysisUser(HttpUser):
             "Authorization": "Bearer 6b23568051455d8c6a23459e96cf3761989dd5dd36a5172eeede311e688d3b93"
         }
 
-        # Generate conversations of varying lengths, minimum 5 messages per session
         conversation_data = {}
-        num_sessions = random.randint(5, 20)  # Between 5 and 20 sessions per request
+        num_sessions = random.randint(5, 20)  
 
         for i in range(1, num_sessions + 1):
-            session_length = random.randint(5, 15)  # Each session has 5 to 15 exchanges
+            session_length = random.randint(5, 15) 
             conversation = []
 
             for j in range(session_length):

@@ -3,9 +3,7 @@ import json
 import random
 
 class ConversationFlowAnalysisUser(HttpUser):
-    host = "http://localhost:8002"
-    wait_time = between(1, 3)  # Simulate real user wait times
-
+    wait_time = between(1, 3)  
     @task
     def stress_test_conversation_analysis(self):
         headers = {
@@ -27,7 +25,6 @@ class ConversationFlowAnalysisUser(HttpUser):
 
             conversation_data[f"session_{i}"] = conversation
 
-        # Create the request payload
         payload = {
             "conversation_data": conversation_data,
             "min_clusters": random.randint(2, 4),
@@ -35,9 +32,8 @@ class ConversationFlowAnalysisUser(HttpUser):
             "top_k_nearest_to_centroid": random.randint(5, 15)
         }
 
-        # Send the request
         self.client.post(
-            "/conversation-flow-analysis/base_analyse-conversation-flow",
+            "/conversation-flow-analysis/base_analyse-conversation-flow",  # Only the endpoint, not full URL
             headers=headers,
             data=json.dumps(payload)
         )

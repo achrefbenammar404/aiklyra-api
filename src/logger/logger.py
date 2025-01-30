@@ -1,8 +1,26 @@
 import functools
 import logging
 import sys
+import os
+from dotenv import load_dotenv
 from uvicorn.logging import ColourizedFormatter
 from typing import Any, Callable
+
+load_dotenv()
+
+LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
+
+# Mapping of string levels to logging constants
+LOG_LEVEL_MAPPING = {
+    "DEBUG": logging.DEBUG,
+    "INFO": logging.INFO,
+    "WARNING": logging.WARNING,
+    "ERROR": logging.ERROR,
+    "CRITICAL": logging.CRITICAL
+}
+
+# Set the actual logging level
+LOG_LEVEL = LOG_LEVEL_MAPPING.get(LOG_LEVEL, logging.INFO)  # Default to INFO if invalid
 
 # Custom colorized formatter to apply colors specifically to log levels
 class CustomColourizedFormatter(ColourizedFormatter):
@@ -26,7 +44,7 @@ class CustomColourizedFormatter(ColourizedFormatter):
         return super().format(record)
 
 def get_logger(name: str) -> logging.Logger:
-    """Creates a logger object
+    """Creates a logger object that reads its log level from .env.
 
     Args:
         name (str): name given to the logger
@@ -36,13 +54,13 @@ def get_logger(name: str) -> logging.Logger:
     """
     # Create logger
     logger = logging.getLogger(name)
-    logger.setLevel(logging.DEBUG)
+    logger.setLevel(LOG_LEVEL)  # Set level based on .env file
 
     # Prevent adding multiple handlers if already exists
     if not logger.hasHandlers():
-        # Create console handler and set level to debug
+        # Create console handler
         ch = logging.StreamHandler(sys.stdout)
-        ch.setLevel(logging.DEBUG)
+        ch.setLevel(LOG_LEVEL)  # Set handler level
 
         # Create a custom formatter with colored log levels
         formatter = CustomColourizedFormatter(
@@ -81,4 +99,3 @@ def log_function_call(logger: logging.Logger) -> Callable:
             return result
         return wrapper
     return decorator
-

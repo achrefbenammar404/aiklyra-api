@@ -62,8 +62,11 @@ class ConvSetHandler:
 
     async def cluster_embeddings(self, llm: LLM, min_clusters: int = 2, max_clusters: int = 10, top_k: int = 5):
         """
-        Clusters embeddings with parallelized clustering and silhouette score calculations.
+        Clusters embeddings with adaptive silhouette scoring that reduces computations 
+        for larger cluster counts where score variance decreases.
         """
+
+        # Collection of embeddings and utterances remains the same
         utterances = []
         embeddings = []
         for conversation in self.conversations:
@@ -84,47 +87,42 @@ class ConvSetHandler:
         max_clusters = min(n_samples - 1, max_clusters)
         embeddings_array = np.array(embeddings)
         
+        # Generate candidate cluster numbers with dynamic step sizing
         candidates = []
         current_n = min_clusters
         while current_n <= max_clusters:
             candidates.append(current_n)
+            # Increase step size every 10 clusters to reduce computations
             step = 1 + (current_n - 1) // 10
             current_n += step
 
-        def process_candidate(args):
-            n_clusters, embeddings = args
+        # Track best results
+        best_num_clusters = min_clusters
+        best_score = -1
+        optimal_cluster_labels = None
+        optimal_centroids = None
+
+        for n_clusters in candidates:
+            # Perform clustering
             mbk = MiniBatchKMeans(n_clusters=n_clusters, random_state=42)
-            labels = mbk.fit_predict(embeddings)
-            score = -1
+            cluster_labels = mbk.fit_predict(embeddings_array)
+            centroids = mbk.cluster_centers()
+
+            # Calculate silhouette score for valid cluster counts
             if n_clusters > 1:
-                try:
-                    score = silhouette_score(embeddings, labels)
-                except Exception as e:
-                    logger.error(f"Error calculating score for {n_clusters}: {str(e)}")
-            return {
-                "n_clusters": n_clusters,
-                "score": score,
-                "labels": labels,
-                "centroids": mbk.cluster_centers_
-            }
+                score = silhouette_score(embeddings_array, cluster_labels)
+                logger.info(f"Silhouette Score for {n_clusters} clusters: {score}")
+            else:
+                score = -1
 
-        with Pool(processes=cpu_count()) as pool:
-            results = pool.map(process_candidate, [(n, embeddings_array) for n in candidates])
+            # Update best results if improved
+            if score > best_score or (optimal_cluster_labels is None and n_clusters == min_clusters):
+                best_score = score
+                best_num_clusters = n_clusters
+                optimal_cluster_labels = cluster_labels
+                optimal_centroids = centroids
 
-        best_result = None
-        for result in results:
-            n = result["n_clusters"]
-            score = result["score"]
-            if n > 1:
-                logger.info(f"Silhouette Score for {n} clusters: {score}")
-            
-            if best_result is None or score > best_result["score"]:
-                best_result = result
-
-        best_num_clusters = best_result["n_clusters"]
-        optimal_cluster_labels = best_result["labels"]
-        optimal_centroids = best_result["centroids"]
-
+        # Rest of processing remains the same...
         intent_extraction_tasks = []
         for cluster_id in range(best_num_clusters):
             cluster_utterances = [
@@ -149,9 +147,9 @@ class ConvSetHandler:
             self.intent_by_cluster_id[cluster_id] = intents[cluster_id]
             for utterance in cluster_utterances:
                 utterance.cluster_id = cluster_id
-            logger.debug(f"Intent for cluster {cluster_id}: {intents[cluster_id]}")
+            logger.info(f"Intent for cluster {cluster_id}: {intents[cluster_id]}")
 
-        logger.info(f"Optimal number of clusters determined: {best_num_clusters}")
+        logger.info(f"Optimal number of clusters determined: {best_num_clusters} (evaluated {len(candidates)} configurations)")
 
     async def _extract_intent_from_utterances(self, utterances: List[Utterance], model: LLM) -> str:
         """

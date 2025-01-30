@@ -1,9 +1,10 @@
 from src.services.third_party_services.llms import LLM , pre_process_llm_output
 from src.services.third_party_services.text_embedding import TextEmbeddingModel
 from src.services.graph_builder.conversations import Utterance , Conversation
-from sklearn.cluster import MiniBatchKMeans
 from src.config.settings import get_settings
 from sklearn.metrics import silhouette_score
+from sklearn.cluster import MiniBatchKMeans
+from multiprocessing import Pool, cpu_count
 from src.logger.logger import get_logger
 from scipy.spatial.distance import cdist
 from typing import List, Dict, Optional
@@ -61,8 +62,7 @@ class ConvSetHandler:
 
     async def cluster_embeddings(self, llm: LLM, min_clusters: int = 2, max_clusters: int = 10, top_k: int = 5):
         """
-        Clusters embeddings with adaptive silhouette scoring that reduces computations 
-        for larger cluster counts where score variance decreases.
+        Clusters embeddings with parallelized clustering and silhouette score calculations.
         """
         utterances = []
         embeddings = []
@@ -91,27 +91,39 @@ class ConvSetHandler:
             step = 1 + (current_n - 1) // 10
             current_n += step
 
-        best_num_clusters = min_clusters
-        best_score = -1
-        optimal_cluster_labels = None
-        optimal_centroids = None
-
-        for n_clusters in candidates:
+        def process_candidate(args):
+            n_clusters, embeddings = args
             mbk = MiniBatchKMeans(n_clusters=n_clusters, random_state=42)
-            cluster_labels = mbk.fit_predict(embeddings_array)
-            centroids = mbk.cluster_centers()
-
+            labels = mbk.fit_predict(embeddings)
+            score = -1
             if n_clusters > 1:
-                score = silhouette_score(embeddings_array, cluster_labels)
-                logger.info(f"Silhouette Score for {n_clusters} clusters: {score}")
-            else:
-                score = -1
+                try:
+                    score = silhouette_score(embeddings, labels)
+                except Exception as e:
+                    logger.error(f"Error calculating score for {n_clusters}: {str(e)}")
+            return {
+                "n_clusters": n_clusters,
+                "score": score,
+                "labels": labels,
+                "centroids": mbk.cluster_centers_
+            }
 
-            if score > best_score or (optimal_cluster_labels is None and n_clusters == min_clusters):
-                best_score = score
-                best_num_clusters = n_clusters
-                optimal_cluster_labels = cluster_labels
-                optimal_centroids = centroids
+        with Pool(processes=cpu_count()) as pool:
+            results = pool.map(process_candidate, [(n, embeddings_array) for n in candidates])
+
+        best_result = None
+        for result in results:
+            n = result["n_clusters"]
+            score = result["score"]
+            if n > 1:
+                logger.info(f"Silhouette Score for {n} clusters: {score}")
+            
+            if best_result is None or score > best_result["score"]:
+                best_result = result
+
+        best_num_clusters = best_result["n_clusters"]
+        optimal_cluster_labels = best_result["labels"]
+        optimal_centroids = best_result["centroids"]
 
         intent_extraction_tasks = []
         for cluster_id in range(best_num_clusters):
@@ -139,7 +151,7 @@ class ConvSetHandler:
                 utterance.cluster_id = cluster_id
             logger.info(f"Intent for cluster {cluster_id}: {intents[cluster_id]}")
 
-        logger.info(f"Optimal number of clusters determined: {best_num_clusters} (evaluated {len(candidates)} configurations)")
+        logger.info(f"Optimal number of clusters determined: {best_num_clusters}")
 
     async def _extract_intent_from_utterances(self, utterances: List[Utterance], model: LLM) -> str:
         """

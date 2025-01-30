@@ -61,13 +61,8 @@ class ConvSetHandler:
 
     async def cluster_embeddings(self, llm: LLM, min_clusters: int = 2, max_clusters: int = 10, top_k: int = 5):
         """
-        Clusters embeddings using MiniBatch K-Means, identifies intents for each cluster by extracting top-K closest utterances, 
-        and assigns the common intent to each cluster.
-
-        Args:
-            min_clusters (int): Minimum number of clusters to evaluate.
-            max_clusters (int): Maximum number of clusters to evaluate.
-            top_k (int): Number of closest utterances to consider for intent extraction per cluster.
+        Clusters embeddings with adaptive silhouette scoring that reduces computations 
+        for larger cluster counts where score variance decreases.
         """
         utterances = []
         embeddings = []
@@ -89,23 +84,30 @@ class ConvSetHandler:
         max_clusters = min(n_samples - 1, max_clusters)
         embeddings_array = np.array(embeddings)
         
+        candidates = []
+        current_n = min_clusters
+        while current_n <= max_clusters:
+            candidates.append(current_n)
+            step = 1 + (current_n - 1) // 10
+            current_n += step
+
         best_num_clusters = min_clusters
         best_score = -1
         optimal_cluster_labels = None
         optimal_centroids = None
 
-        for n_clusters in range(min_clusters, max_clusters + 1):
+        for n_clusters in candidates:
             mbk = MiniBatchKMeans(n_clusters=n_clusters, random_state=42)
             cluster_labels = mbk.fit_predict(embeddings_array)
-            centroids = mbk.cluster_centers_
+            centroids = mbk.cluster_centers()
 
             if n_clusters > 1:
                 score = silhouette_score(embeddings_array, cluster_labels)
                 logger.info(f"Silhouette Score for {n_clusters} clusters: {score}")
             else:
-                score = -1  
+                score = -1
 
-            if score > best_score or (n_clusters == min_clusters and optimal_cluster_labels is None):
+            if score > best_score or (optimal_cluster_labels is None and n_clusters == min_clusters):
                 best_score = score
                 best_num_clusters = n_clusters
                 optimal_cluster_labels = cluster_labels
@@ -119,11 +121,9 @@ class ConvSetHandler:
             ]
             cluster_embeddings = np.array([utterance.embedding for utterance in cluster_utterances])
             
-            # Find closest utterances to cluster center
             center = optimal_centroids[cluster_id]
             distances = cdist(cluster_embeddings, [center], metric='cosine').flatten()
-            top_k_indices = np.argsort(distances)[:top_k]
-            top_k_utterances = [cluster_utterances[i] for i in top_k_indices]
+            top_k_utterances = [cluster_utterances[i] for i in np.argsort(distances)[:top_k]]
             
             intent_extraction_tasks.append(self._extract_intent_from_utterances(top_k_utterances, llm))
 
@@ -139,7 +139,7 @@ class ConvSetHandler:
                 utterance.cluster_id = cluster_id
             logger.info(f"Intent for cluster {cluster_id}: {intents[cluster_id]}")
 
-        logger.info(f"Optimal number of clusters determined: {best_num_clusters}")
+        logger.info(f"Optimal number of clusters determined: {best_num_clusters} (evaluated {len(candidates)} configurations)")
 
     async def _extract_intent_from_utterances(self, utterances: List[Utterance], model: LLM) -> str:
         """

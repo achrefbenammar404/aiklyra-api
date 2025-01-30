@@ -3,7 +3,7 @@ import json
 import random
 
 class ConversationFlowAnalysisUser(HttpUser):
-    wait_time = between(1, 3)  
+    wait_time = between(15, 30)  
     @task
     def stress_test_conversation_analysis(self):
         headers = {
@@ -13,10 +13,10 @@ class ConversationFlowAnalysisUser(HttpUser):
         }
 
         conversation_data = {}
-        num_sessions = random.randint(5, 20)  
+        num_sessions = random.randint(50, 100)  
 
         for i in range(1, num_sessions + 1):
-            session_length = random.randint(5, 15) 
+            session_length = random.randint(10, 15) 
             conversation = []
 
             for j in range(session_length):

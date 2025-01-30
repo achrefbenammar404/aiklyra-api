@@ -55,9 +55,9 @@ class ConvSetHandler:
             # Assign embeddings back to utterances
             for utterance, embedding in zip(utterances_to_embed, embeddings):
                 utterance.embedding = embedding
-                logger.info(f"Embedding calculated for Utterance ID {utterance.id}")
+                logger.debug(f"Embedding calculated for Utterance ID {utterance.id}")
         else:
-            logger.info("No new utterances to embed.")
+            logger.debug("No new utterances to embed.")
 
 
     async def cluster_embeddings(self, llm: LLM, min_clusters: int = 2, max_clusters: int = 10, top_k: int = 5):
@@ -149,7 +149,7 @@ class ConvSetHandler:
             self.intent_by_cluster_id[cluster_id] = intents[cluster_id]
             for utterance in cluster_utterances:
                 utterance.cluster_id = cluster_id
-            logger.info(f"Intent for cluster {cluster_id}: {intents[cluster_id]}")
+            logger.debug(f"Intent for cluster {cluster_id}: {intents[cluster_id]}")
 
         logger.info(f"Optimal number of clusters determined: {best_num_clusters}")
 

@@ -26,3 +26,4 @@ gunicorn==23.0.0
 pymongo==4.10.1
 bcrypt==4.2.1
 locust==2.32.6
+celery==5.4.0

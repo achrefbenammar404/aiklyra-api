@@ -3,7 +3,7 @@ from src.services.third_party_services.llms import LLM , CollectionLLM
 from src.services.graph_builder.convset_handler import ConvSetHandler
 from src.services.graph_builder.graph_builder import GraphManager
 from src.logger.logger import get_logger
-from celery_app import celery_app
+from src.celery_app import celery_app
 from typing import List , Dict  
 
 

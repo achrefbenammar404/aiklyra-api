@@ -1,4 +1,4 @@
-from src.celery_app import Celery
+from celery import Celery
 from src.config.settings import get_settings
 
 settings = get_settings()

@@ -6,9 +6,9 @@ networks:
     driver: bridge
 
 services:
-  fastapi:
+  aiklyra_api:
     build: .
-    container_name: fastapi
+    container_name: aiklyra_api
     ports:
       - "8000:8000"
     expose:
@@ -39,7 +39,7 @@ services:
     restart: always
     depends_on:
       - redis
-      - fastapi
+      - aiklyra_api
     networks:
       - aethra-network
     environment:

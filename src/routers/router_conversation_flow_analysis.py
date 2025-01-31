@@ -2,8 +2,11 @@ from fastapi import APIRouter, HTTPException, Header, Depends
 from celery.result import AsyncResult
 from src.celery_app import celery_app
 from src.schemas import BaseConversationFlowAnalysisRequest
+from src.schemas.schema_response_analyse import JobSubmissionResponse, JobStatusResponse
 from src.services.api_security.api_key import verify_and_deduct_credits
 from typing import Annotated
+
+router = APIRouter()
 
 router = APIRouter()
 
@@ -17,7 +20,7 @@ async def validate_api_key(authorization: Annotated[str, Header()]):
     api_key = authorization.split(" ")[1]
     return await verify_and_deduct_credits(api_key, cost=1)  # Assuming cost=1 for job submission
 
-@router.post("/analyse-conversation")
+@router.post("/analyse-conversation", response_model=JobSubmissionResponse)
 async def submit_conversation(
     request: BaseConversationFlowAnalysisRequest,
     api_key_data: dict = Depends(validate_api_key),
@@ -30,9 +33,9 @@ async def submit_conversation(
         "src.services.main_services.service_conversation_flow_analysis.analyse_conversation_task",
         args=[request.model_dump()]
     )
-    return {"job_id": task.id}
+    return JobSubmissionResponse(job_id=task.id)
 
-@router.get("/job-status/{job_id}")
+@router.get("/job-status/{job_id}", response_model=JobStatusResponse)
 async def get_job_status(
     job_id: str,
     api_key_data: dict = Depends(validate_api_key),
@@ -42,17 +45,23 @@ async def get_job_status(
     Requires API key authentication via Bearer token.
     """
     result = AsyncResult(job_id, app=celery_app)
-    response = {"job_id": job_id, "status": result.status}
+    response_data = {
+        "job_id": job_id,
+        "status": result.status,
+        "estimated_wait_time": None,
+        "result": None,
+        "error": None
+    }
 
     if result.status == "PENDING":
-        response["estimated_wait_time"] = get_estimated_wait_time()
+        response_data["estimated_wait_time"] = get_estimated_wait_time()
     elif result.ready():
         if result.successful():
-            response["result"] = result.get()
+            response_data["result"] = result.get()
         elif result.failed():
-            response["error"] = str(result.result)
+            response_data["error"] = str(result.result)
 
-    return response
+    return JobStatusResponse(**response_data)
 
 def get_estimated_wait_time():
     """

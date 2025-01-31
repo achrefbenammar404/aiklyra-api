@@ -3,6 +3,7 @@ from src.services.third_party_services.llms import LLM , CollectionLLM
 from src.services.graph_builder.convset_handler import ConvSetHandler
 from src.services.graph_builder.graph_builder import GraphManager
 from src.logger.logger import get_logger
+from celery_app import celery_app
 from typing import List , Dict  
 
 
@@ -10,7 +11,33 @@ from typing import List , Dict
 
 logger = get_logger(__file__)
 
-
+@celery_app.task(bind=True, max_retries=3)
+def analyse_conversation_task(
+    self, 
+    conversation_data : List[List[Dict]] ,
+    min_clusters : int = 10 , 
+    max_clusters : int = 15 , 
+    embedding_model_name : str  = "text-embedding-ada-002" , 
+    label_model_name : str = "gpt-4o",
+    top_k_nearest_to_centroid : int = 7):
+    """
+    Celery task to process conversation data asynchronously.
+    """
+    try:
+        result = base_analyse_conversation(
+            conversation_data = conversation_data,
+            min_clusters = min_clusters,
+            max_clusters = max_clusters,
+            embedding_model_name = embedding_model_name,
+            label_model_name = label_model_name,
+            top_k_nearest_to_centroid = top_k_nearest_to_centroid
+        )
+        return result
+    except Exception as exc:
+        self.retry(exc=exc)
+        
+        
+        
 async def base_analyse_conversation(
         conversation_data : List[List[Dict]] ,
         min_clusters : int = 10 , 

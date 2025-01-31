@@ -13,19 +13,36 @@ services:
       - "8000:8000"
     expose:
       - "8000"
+    depends_on:
+      - redis  
     networks:
       - aethra-network
+    environment:
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
 
-  nginx:
-    image: nginx:latest
-    container_name: nginx
+  redis:
+    image: redis:latest
+    container_name: redis
+    restart: always
     ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./nginx.conf:/etc/nginx/conf.d/default.conf
-      - /home/azureuser/docker-certs:/etc/letsencrypt:ro
+      - "6379:6379"
+    expose:
+      - "6379"
+    networks:
+      - aethra-network
+    command: redis-server --save 60 1 --loglevel warning
+
+  celery-worker:
+    build: .
+    container_name: celery-worker
+    restart: always
     depends_on:
+      - redis
       - fastapi
     networks:
       - aethra-network
+    environment:
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+    command: celery -A src.celery_app worker --loglevel=info

@@ -1,71 +1,92 @@
-from fastapi import APIRouter, HTTPException, Header
+from fastapi import APIRouter, HTTPException, Header, Depends
+from celery.result import AsyncResult
+from src.celery_app import celery_app
 from src.schemas import BaseConversationFlowAnalysisRequest
-from src.services.main_services.service_conversation_flow_analysis import base_analyse_conversation
-from src.services.api_security.api_key import determine_cost, verify_and_deduct_credits
-from src.logger.logger import get_logger
-from src.config.settings import get_settings
+from src.schemas.schema_response_analyse import JobSubmissionResponse, JobStatusResponse
+from src.services.api_security.api_key import verify_and_deduct_credits
 from typing import Annotated
+from src.logger.logger import get_logger
+from src.services.api_security.api_key import determine_cost, verify_and_deduct_credits
 
-logger = get_logger(__file__)
-settings = get_settings()
+
 router = APIRouter()
+logger = get_logger(__file__)
 
-# MongoDB setup
-client = settings.get_mongo_client()
-db = client.api_service
 
-# Function to determine the cost
-@router.post("/base_analyse-conversation-flow")
-async def base_analyse_conversation_flow(
+
+@router.post("/analyse-conversation", response_model=JobSubmissionResponse)
+async def submit_conversation(
     request: BaseConversationFlowAnalysisRequest,
     authorization: Annotated[str, Header()],
 ):
     """
-    Analyzes the conversation flow.
-
-    Args:
-        request (BaseConversationFlowAnalysisRequest): The conversation data.
-        authorization (str): The Authorization header containing the API key.
-
-    Returns:
-        JSON: The result of the conversation flow analysis.
-
-    Raises:
-        HTTPException: If an internal server error occurs.
+    Enqueues a conversation analysis job and returns a job ID.
+    Requires API key authentication via Bearer token.
     """
-    # Determine the cost based on the request body
     cost = determine_cost(request)
 
-    # Verify API key and deduct credits
-    api_key_data = await verify_and_deduct_credits(authorization, cost)
+    api_key_data = await verify_and_deduct_credits(authorization, cost) 
+       
+    request_dict = request.model_dump()
+    
+    if request.role != "Any" :
+        filtered_conversation_data = {
+            conv_id: [
+                utterance.model_dump()
+                for utterance in utterances
+                if request.role == "Any" or utterance.role == request.role
+            ]
+            for conv_id, utterances in request.conversation_data.items()
+        }
+    else  :
+        filtered_conversation_data = request.conversation_data
 
-    # Filter conversation data based on role
-    filtered_conversation_data = {
-        conv_id: [
-            utterance.model_dump()
-            for utterance in utterances
-            if request.role == "Any" or utterance.role == request.role
-        ]
-        for conv_id, utterances in request.conversation_data.items()
-    }
-
-    # Check if there are any valid utterances
     if all(len(utterances) == 0 for utterances in filtered_conversation_data.values()):
         raise HTTPException(
             status_code=400,
             detail=f"No utterances found for role '{request.role}'. Please check the input data and try again."
         )
-
-    # Remove conversation_data to avoid duplicating memory usage
-    del request.conversation_data
-
-    # Perform conversation flow analysis
-    result = await base_analyse_conversation(
-        conversation_data=filtered_conversation_data,
-        min_clusters=request.min_clusters,
-        max_clusters=request.max_clusters,
-        top_k_nearest_to_centroid=request.top_k_nearest_to_centroid,
-        label_model_name=settings.LABELING_MODEL_NAME,
-        embedding_model_name=settings.EMBEDDING_MODEL_NAME
+    task = celery_app.send_task(
+        "src.services.main_services.service_conversation_flow_analysis.analyse_conversation_task",
+        args=[request_dict]  ,
+        queue="analysis-requests-queue"
     )
-    return result
+    return JobSubmissionResponse(job_id=task.id)
+
+
+@router.get("/job-status/{job_id}", response_model=JobStatusResponse)
+async def get_job_status(
+    job_id: str,
+):
+    """
+    Retrieves the job status and estimated wait time.
+    Requires API key authentication via Bearer token.
+    """
+    result = AsyncResult(job_id, app=celery_app)
+    response_data = {
+        "job_id": job_id,
+        "status": result.status,
+        "estimated_wait_time": None,
+        "result": None,
+        "error": None
+    }
+
+    if result.status == "PENDING":
+        response_data["estimated_wait_time"] = get_estimated_wait_time()
+    elif result.ready():
+        if result.successful():
+            response_data["result"] = result.get()
+        elif result.failed():
+            response_data["error"] = str(result.result)
+
+    return JobStatusResponse(**response_data)
+
+def get_estimated_wait_time():
+    """
+    Estimate wait time based on the number of pending tasks.
+    """
+    inspector = celery_app.control.inspect()
+    reserved = inspector.reserved() or {}
+    total_waiting = sum(len(tasks) for tasks in reserved.values())
+    average_processing_time = 5  
+    return total_waiting * average_processing_time

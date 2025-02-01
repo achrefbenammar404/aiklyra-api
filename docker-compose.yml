@@ -6,26 +6,43 @@ networks:
     driver: bridge
 
 services:
-  fastapi:
+  aiklyra_api:
     build: .
-    container_name: fastapi
+    container_name: aiklyra_api
     ports:
       - "8000:8000"
     expose:
       - "8000"
-    networks:
-      - aethra-network
-
-  nginx:
-    image: nginx:latest
-    container_name: nginx
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./nginx.conf:/etc/nginx/conf.d/default.conf
-      - /home/azureuser/docker-certs:/etc/letsencrypt:ro
     depends_on:
-      - fastapi
+      - redis  
     networks:
       - aethra-network
+    environment:
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+
+  redis:
+    image: redis:latest
+    container_name: redis
+    restart: always
+    ports:
+      - "6379:6379"
+    expose:
+      - "6379"
+    networks:
+      - aethra-network
+    command: redis-server --save 60 1 --loglevel warning
+
+  celery-worker:
+    build: .
+    container_name: celery-worker
+    restart: always
+    depends_on:
+      - redis
+      - aiklyra_api
+    networks:
+      - aethra-network
+    environment:
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/0
+    command: celery -A src.celery_app worker --loglevel=info --concurrency=4 -Q analysis-requests-queue

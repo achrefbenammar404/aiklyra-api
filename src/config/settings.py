@@ -42,14 +42,20 @@ class Settings(BaseSettings):
     AETHRA_SECURE_KEY: str
 
     # Batch Size for Embedding
-    EMBEDDING_BATCH_SIZE: int = 1024
+    EMBEDDING_BATCH_SIZE: int = 32
 
     # MongoDB Client
     _mongo_client: MongoClient = None
     
     # Charge Rate   
     charge_rate : float
+    
+    # Celery Broker URL
+    CELERY_BROKER_URL: str = 'http://localhost:6379/0'
+    CELERY_RESULT_BACKEND: str = 'redis://localhost:6379/0'
 
+    # CPU CORE COUNT for MiniBatch KMeans
+    CPU_CORE_COUNT: int = 4
     class Config:
         env_file = ".env"
         extra = "ignore"

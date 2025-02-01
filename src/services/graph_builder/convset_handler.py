@@ -96,7 +96,14 @@ class ConvSetHandler:
         optimal_centroids = None
 
         for n_clusters in range(min_clusters, max_clusters + 1):
-            mbk = MiniBatchKMeans(n_clusters=n_clusters, random_state=42)
+            mbk = MiniBatchKMeans(
+                n_clusters=n_clusters, 
+                random_state=42 , 
+                init='k-means++' , 
+                batch_size=256 * settings.CPU_CORE_COUNT, 
+                max_iter=50,
+                
+            )
             cluster_labels = mbk.fit_predict(embeddings_array)
             centroids = mbk.cluster_centers_
 

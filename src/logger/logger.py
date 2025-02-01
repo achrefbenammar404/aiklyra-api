@@ -5,8 +5,11 @@ import os
 from dotenv import load_dotenv
 from uvicorn.logging import ColourizedFormatter
 from typing import Any, Callable
+from celery.signals import task_failure, task_success
 
 load_dotenv()
+
+
 
 LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO").upper()
 
@@ -99,3 +102,14 @@ def log_function_call(logger: logging.Logger) -> Callable:
             return result
         return wrapper
     return decorator
+
+
+logger = logging.getLogger(__name__)
+
+@task_failure.connect
+def handle_task_failure(sender=None, exception=None, **kwargs):
+    logger.error(f"Task {sender.name} failed due to {exception}")
+
+@task_success.connect
+def handle_task_success(sender=None, result=None, **kwargs):
+    logger.info(f"Task {sender.name} completed successfully.")

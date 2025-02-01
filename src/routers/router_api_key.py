@@ -41,6 +41,12 @@ async def generate_api_key(user_id: str, api_key_alias : str ,authorization: str
     return {"api_key": new_key}
 
 
+from fastapi import APIRouter, HTTPException, Header, Depends
+from some_module import hash_api_key  # Import your hash function
+# Ensure that `db` is imported or available in this module
+# Also ensure that `validate_secure_key` is imported from your security module
+
+router = APIRouter()
 
 @router.post("/add-credits")
 async def add_credits(
@@ -54,22 +60,44 @@ async def add_credits(
     Args:
         credits (int): The number of credits to add.
         user_api_key (str): The user's API key extracted from the `User-Api-Key` header.
-        admin_api_key (str): The admin's API key for secure authorization extracted from the `Authorization` header.
         authorization (str): The `Authorization` header containing the secure key.
 
     Returns:
         dict: A success message if credits were added successfully.
     """
-    # Ensure user_api_key is provided and valid
     if not user_api_key:
         raise HTTPException(
             status_code=400, detail="User-Api-Key header is required."
         )
 
-    # Add credits to the user's API key
-    result = db.api_keys.update_one({"hashed_api_key": user_api_key}, {"$inc": {"credits": credits}})
+    if credits <= 0:
+        raise HTTPException(
+            status_code=400, detail="Credits must be a positive integer."
+        )
+
+    try:
+        hashed_key = hash_api_key(user_api_key)
+    except Exception as e:
+        raise HTTPException(
+            status_code=500, detail="Failed to process API key hashing."
+        ) from e
+
+    try:
+        result = db.api_keys.update_one(
+            {"hashed_api_key": hashed_key},
+            {"$inc": {"credits": credits}}
+        )
+    except Exception as e:
+        raise HTTPException(
+            status_code=500, detail="Database update operation failed."
+        ) from e
+
     if result.matched_count == 0:
         raise HTTPException(status_code=404, detail="User API key not found")
-    
+    if result.modified_count == 0:
+        raise HTTPException(
+            status_code=500, detail="Credits could not be updated. Please try again later."
+        )
+
     return {"message": "Credits added successfully"}
 

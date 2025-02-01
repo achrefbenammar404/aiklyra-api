@@ -29,16 +29,17 @@ async def submit_conversation(
        
     request_dict = request.model_dump()
     
-    filtered_conversation_data = {
-        conv_id: [
-            utterance.model_dump()
-            for utterance in utterances
-            if request.role == "Any" or utterance.role == request.role
-        ]
-        for conv_id, utterances in request.conversation_data.items()
-    }
-    del request.conversation_data
-
+    if request.role != "Any" :
+        filtered_conversation_data = {
+            conv_id: [
+                utterance.model_dump()
+                for utterance in utterances
+                if request.role == "Any" or utterance.role == request.role
+            ]
+            for conv_id, utterances in request.conversation_data.items()
+        }
+    else  :
+        filtered_conversation_data = request.conversation_data
 
     if all(len(utterances) == 0 for utterances in filtered_conversation_data.values()):
         raise HTTPException(

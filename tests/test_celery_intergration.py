@@ -1,9 +1,8 @@
 import pytest
-import time
 from unittest.mock import patch
 from fastapi.testclient import TestClient
 from celery.result import AsyncResult
-from src.main import app  # Import your FastAPI app
+from app import app  # Import your FastAPI app
 from src.celery_app import celery_app
 
 client = TestClient(app)
@@ -20,21 +19,48 @@ def mock_celery_task():
 
 
 def test_submit_conversation(mock_celery_task):
-    """Test that job submission returns a valid job ID."""
-    response = client.post("/analyse-conversation", json={"text": "Test conversation"})
+    """
+    Test that job submission via the
+    /conversation-flow-analysis/base_analyse-conversation-flow endpoint returns a valid job ID.
+    """
+    payload = {
+        "conversation_data": {
+            "session_1": [
+                {"role": "user", "content": "Hello"},
+                {"role": "assistant", "content": "Hi there!"}
+            ],
+            "session_2": [
+                {"role": "user", "content": "How are you?"},
+                {"role": "assistant", "content": "I'm doing great!"}
+            ]
+        },
+        "min_clusters": 2,
+        "max_clusters": 3,
+        "top_k_nearest_to_centroid": 10
+    }
+    headers = {
+        "Authorization": "Bearer 6b23568051455d8c6a23459e96cf3761989dd5dd36a5172eeede311e688d3b93",
+        "Content-Type": "application/json",
+        "Accept": "application/json"
+    }
+    response = client.post(
+        "/conversation-flow-analysis/base_analyse-conversation-flow",
+        json=payload,
+        headers=headers,
+    )
     assert response.status_code == 200
-    assert "job_id" in response.json()
-    assert response.json()["job_id"] == "mock_job_id"
+    json_data = response.json()
+    assert "job_id" in json_data
+    assert json_data["job_id"] == "mock_job_id"
 
 
 def test_get_job_status_pending(mock_celery_task):
-    """Test that a pending job status returns estimated wait time."""
+    """Test that a pending job status returns an estimated wait time."""
     _, mock_task = mock_celery_task
     mock_task.return_value.status = "PENDING"
-    
-    with patch("src.routers.router_status.get_estimated_wait_time", return_value=10):
-        response = client.get("/job-status/mock_job_id")
-    
+    # Patch the helper function that estimates wait time
+    with patch("src.routers.router_conversation_flow_analysis.get_estimated_wait_time", return_value=10):
+        response = client.get("/conversation-flow-analysis/job-status/mock_job_id")
     assert response.status_code == 200
     data = response.json()
     assert data["job_id"] == "mock_job_id"
@@ -47,8 +73,7 @@ def test_get_job_status_active(mock_celery_task):
     """Test that an active job status is returned correctly."""
     _, mock_task = mock_celery_task
     mock_task.return_value.status = "STARTED"
-
-    response = client.get("/job-status/mock_job_id")
+    response = client.get("/conversation-flow-analysis/job-status/mock_job_id")
     assert response.status_code == 200
     data = response.json()
     assert data["job_id"] == "mock_job_id"
@@ -62,8 +87,7 @@ def test_get_job_status_success(mock_celery_task):
     mock_task.return_value.ready.return_value = True
     mock_task.return_value.successful.return_value = True
     mock_task.return_value.get.return_value = {"result": "Analysis complete"}
-
-    response = client.get("/job-status/mock_job_id")
+    response = client.get("/conversation-flow-analysis/job-status/mock_job_id")
     assert response.status_code == 200
     data = response.json()
     assert data["job_id"] == "mock_job_id"
@@ -79,8 +103,7 @@ def test_get_job_status_failure(mock_celery_task):
     mock_task.return_value.ready.return_value = True
     mock_task.return_value.failed.return_value = True
     mock_task.return_value.result = Exception("Processing error")
-
-    response = client.get("/job-status/mock_job_id")
+    response = client.get("/conversation-flow-analysis/job-status/mock_job_id")
     assert response.status_code == 200
     data = response.json()
     assert data["job_id"] == "mock_job_id"
@@ -90,9 +113,10 @@ def test_get_job_status_failure(mock_celery_task):
 
 
 def test_get_job_status_invalid_id():
-    """Test that an invalid job ID returns an appropriate error message."""
-    response = client.get("/job-status/invalid_job_id")
+    """Test that an invalid job ID returns an appropriate default status."""
+    response = client.get("/conversation-flow-analysis/job-status/invalid_job_id")
     assert response.status_code == 200
     data = response.json()
     assert data["job_id"] == "invalid_job_id"
-    assert data["status"] == "PENDING"  # Default Celery behavior for unknown IDs
+    # Assuming unknown job IDs return "PENDING" by default
+    assert data["status"] == "PENDING"

@@ -54,6 +54,8 @@ class Settings(BaseSettings):
     CELERY_BROKER_URL: str = 'http://localhost:6379/0'
     CELERY_RESULT_BACKEND: str = 'redis://localhost:6379/0'
 
+    # CPU CORE COUNT for MiniBatch KMeans
+    CPU_CORE_COUNT: int = 4
     class Config:
         env_file = ".env"
         extra = "ignore"

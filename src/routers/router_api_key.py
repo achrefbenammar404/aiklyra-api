@@ -41,13 +41,6 @@ async def generate_api_key(user_id: str, api_key_alias : str ,authorization: str
     return {"api_key": new_key}
 
 
-from fastapi import APIRouter, HTTPException, Header, Depends
-from some_module import hash_api_key  # Import your hash function
-# Ensure that `db` is imported or available in this module
-# Also ensure that `validate_secure_key` is imported from your security module
-
-router = APIRouter()
-
 @router.post("/add-credits")
 async def add_credits(
     credits: int,

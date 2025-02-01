@@ -14,5 +14,6 @@ celery_app.conf.update(
     task_serializer='json',
     result_serializer='json',
     accept_content=['json'],
-    imports=["src.services.main_services.service_conversation_flow_analysis"]
+    task_default_queue='analysis-requests-queue',
+    imports=["src.services.main_services.service_conversation_flow_analysis"],
 )

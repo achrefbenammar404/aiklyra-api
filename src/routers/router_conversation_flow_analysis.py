@@ -8,27 +8,40 @@ from typing import Annotated
 
 router = APIRouter()
 
-router = APIRouter()
+
 
 async def validate_api_key(authorization: Annotated[str, Header()]):
     """
     Validates API key using the Bearer token scheme and deducts credits.
     """
     if not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Invalid API key format. Use 'Bearer <API_KEY>'")
+        raise HTTPException(status_code=401, detail=f"Invalid API key format. Use 'Bearer <API_KEY> {authorization}'")
     
     api_key = authorization.split(" ")[1]
-    return await verify_and_deduct_credits(api_key, cost=1)  # Assuming cost=1 for job submission
+    return await verify_and_deduct_credits(api_key, cost=1)  
 
 @router.post("/analyse-conversation", response_model=JobSubmissionResponse)
 async def submit_conversation(
     request: BaseConversationFlowAnalysisRequest,
-    api_key_data: dict = Depends(validate_api_key),
 ):
     """
     Enqueues a conversation analysis job and returns a job ID.
     Requires API key authentication via Bearer token.
     """
+    filtered_conversation_data = {
+        conv_id: [
+            utterance.model_dump()
+            for utterance in utterances
+            if request.role == "Any" or utterance.role == request.role
+        ]
+        for conv_id, utterances in request.conversation_data.items()
+    }   
+    del request.conversation_data
+    if all(len(utterances) == 0 for utterances in filtered_conversation_data.values()):
+        raise HTTPException(
+            status_code=400,
+            detail=f"No utterances found for role '{request.role}'. Please check the input data and try again."
+        )
     task = celery_app.send_task(
         "src.services.main_services.service_conversation_flow_analysis.analyse_conversation_task",
         args=[request.model_dump()]
@@ -38,7 +51,6 @@ async def submit_conversation(
 @router.get("/job-status/{job_id}", response_model=JobStatusResponse)
 async def get_job_status(
     job_id: str,
-    api_key_data: dict = Depends(validate_api_key),
 ):
     """
     Retrieves the job status and estimated wait time.

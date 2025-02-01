@@ -42,7 +42,7 @@ class Settings(BaseSettings):
     AETHRA_SECURE_KEY: str
 
     # Batch Size for Embedding
-    EMBEDDING_BATCH_SIZE: int = 1024
+    EMBEDDING_BATCH_SIZE: int = 32
 
     # MongoDB Client
     _mongo_client: MongoClient = None

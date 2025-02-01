@@ -5,9 +5,9 @@ from src.schemas import BaseConversationFlowAnalysisRequest
 from src.schemas.schema_response_analyse import JobSubmissionResponse, JobStatusResponse
 from src.services.api_security.api_key import verify_and_deduct_credits
 from typing import Annotated
-
+from src.logger.logger import get_logger
 router = APIRouter()
-
+logger = get_logger(__file__)
 
 
 async def validate_api_key(authorization: Annotated[str, Header()]):
@@ -28,25 +28,15 @@ async def submit_conversation(
     Enqueues a conversation analysis job and returns a job ID.
     Requires API key authentication via Bearer token.
     """
-    filtered_conversation_data = {
-        conv_id: [
-            utterance.model_dump()
-            for utterance in utterances
-            if request.role == "Any" or utterance.role == request.role
-        ]
-        for conv_id, utterances in request.conversation_data.items()
-    }   
-    del request.conversation_data
-    if all(len(utterances) == 0 for utterances in filtered_conversation_data.values()):
-        raise HTTPException(
-            status_code=400,
-            detail=f"No utterances found for role '{request.role}'. Please check the input data and try again."
-        )
+    # Convert the Pydantic model to a dictionary
+    request_dict = request.model_dump()
+
     task = celery_app.send_task(
         "src.services.main_services.service_conversation_flow_analysis.analyse_conversation_task",
-        args=[request.model_dump()]
+        args=[request_dict]  # The task receives one argument: a dict holding the request
     )
     return JobSubmissionResponse(job_id=task.id)
+
 
 @router.get("/job-status/{job_id}", response_model=JobStatusResponse)
 async def get_job_status(

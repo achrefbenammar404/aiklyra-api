@@ -33,7 +33,8 @@ async def submit_conversation(
 
     task = celery_app.send_task(
         "src.services.main_services.service_conversation_flow_analysis.analyse_conversation_task",
-        args=[request_dict]  # The task receives one argument: a dict holding the request
+        args=[request_dict]  ,
+        queue="analysis-requests-queue"
     )
     return JobSubmissionResponse(job_id=task.id)
 

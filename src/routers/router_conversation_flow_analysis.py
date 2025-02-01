@@ -6,31 +6,45 @@ from src.schemas.schema_response_analyse import JobSubmissionResponse, JobStatus
 from src.services.api_security.api_key import verify_and_deduct_credits
 from typing import Annotated
 from src.logger.logger import get_logger
+from src.services.api_security.api_key import determine_cost, verify_and_deduct_credits
+
+
 router = APIRouter()
 logger = get_logger(__file__)
 
 
-async def validate_api_key(authorization: Annotated[str, Header()]):
-    """
-    Validates API key using the Bearer token scheme and deducts credits.
-    """
-    if not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail=f"Invalid API key format. Use 'Bearer <API_KEY> {authorization}'")
-    
-    api_key = authorization.split(" ")[1]
-    return await verify_and_deduct_credits(api_key, cost=1)  
 
 @router.post("/analyse-conversation", response_model=JobSubmissionResponse)
 async def submit_conversation(
     request: BaseConversationFlowAnalysisRequest,
+    authorization: Annotated[str, Header()],
 ):
     """
     Enqueues a conversation analysis job and returns a job ID.
     Requires API key authentication via Bearer token.
     """
-    # Convert the Pydantic model to a dictionary
-    request_dict = request.model_dump()
+    cost = determine_cost(request)
 
+    api_key_data = await verify_and_deduct_credits(authorization, cost) 
+       
+    request_dict = request.model_dump()
+    
+    filtered_conversation_data = {
+        conv_id: [
+            utterance.model_dump()
+            for utterance in utterances
+            if request.role == "Any" or utterance.role == request.role
+        ]
+        for conv_id, utterances in request.conversation_data.items()
+    }
+    del request.conversation_data
+
+
+    if all(len(utterances) == 0 for utterances in filtered_conversation_data.values()):
+        raise HTTPException(
+            status_code=400,
+            detail=f"No utterances found for role '{request.role}'. Please check the input data and try again."
+        )
     task = celery_app.send_task(
         "src.services.main_services.service_conversation_flow_analysis.analyse_conversation_task",
         args=[request_dict]  ,
@@ -73,5 +87,5 @@ def get_estimated_wait_time():
     inspector = celery_app.control.inspect()
     reserved = inspector.reserved() or {}
     total_waiting = sum(len(tasks) for tasks in reserved.values())
-    average_processing_time = 5  # Assume 5 seconds per task
+    average_processing_time = 5  
     return total_waiting * average_processing_time

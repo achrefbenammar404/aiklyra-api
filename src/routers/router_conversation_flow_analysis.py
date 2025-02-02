@@ -46,6 +46,17 @@ async def submit_conversation(
             status_code=400,
             detail=f"No utterances found for role '{request.role}'. Please check the input data and try again."
         )
+    if len(filtered_conversation_data) > 100:
+        raise HTTPException(
+            status_code=400,
+            detail="The maximum number of conversations that can be analysed in a single request is 100."
+        )
+    if len(filtered_conversation_data) == 0 :
+        raise HTTPException(
+            status_code=400,
+            detail="The input data filtered by role is empty."
+        )
+    
     task = celery_app.send_task(
         "src.services.main_services.service_conversation_flow_analysis.analyse_conversation_task",
         args=[request_dict]  ,

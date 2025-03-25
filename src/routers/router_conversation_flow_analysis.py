@@ -3,7 +3,6 @@ from celery.result import AsyncResult
 from src.celery_app import celery_app
 from src.schemas import BaseConversationFlowAnalysisRequest
 from src.schemas.schema_response_analyse import JobSubmissionResponse, JobStatusResponse
-from src.services.api_security.api_key import verify_and_deduct_credits
 from typing import Annotated
 from src.logger.logger import get_logger
 from src.services.api_security.api_key import determine_cost, verify_and_deduct_credits
@@ -17,15 +16,15 @@ logger = get_logger(__file__)
 @router.post("/analyse-conversation", response_model=JobSubmissionResponse)
 async def submit_conversation(
     request: BaseConversationFlowAnalysisRequest,
-   # authorization: Annotated[str, Header()],
+    authorization: Annotated[str, Header()],
 ):
     """
     Enqueues a conversation analysis job and returns a job ID.
     Requires API key authentication via Bearer token.
     """
-    #cost = determine_cost(request)
-
-   # api_key_data = await verify_and_deduct_credits(authorization, cost) 
+    if authorization :
+        cost = determine_cost(request)
+        api_key_data = await verify_and_deduct_credits(authorization, cost) 
        
     request_dict = request.model_dump()
     
@@ -46,15 +45,15 @@ async def submit_conversation(
             status_code=400,
             detail=f"No utterances found for role '{request.role}'. Please check the input data and try again."
         )
-    if len(filtered_conversation_data) > 100:
+    if len(filtered_conversation_data) > 100 and not authoriztion:
         raise HTTPException(
             status_code=400,
-            detail="The maximum number of conversations that can be analysed in a single request is 100."
-        )
+            detail="The maximum number of conversations that can be analysed in a single request without authorization is 100."
+        )        
     if len(filtered_conversation_data) == 0 :
         raise HTTPException(
             status_code=400,
-            detail="The input data filtered by role is empty."
+            detail=f"The input data filtered by (role = {role})is empty."
         )
     
     task = celery_app.send_task(

@@ -16,11 +16,11 @@ logger = get_logger(__file__)
 @router.post("/analyse-conversation", response_model=JobSubmissionResponse)
 async def submit_conversation(
     request: BaseConversationFlowAnalysisRequest,
-    authorization: Annotated[str, Header()],
+    authorization: Annotated[str, Header()] = None ,
 ):
     """
     Enqueues a conversation analysis job and returns a job ID.
-    Requires API key authentication via Bearer token.
+    Requires API key authentication via Bearer token for size of dataset > 100.
     """
     if authorization :
         cost = determine_cost(request)

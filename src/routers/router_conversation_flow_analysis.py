@@ -45,7 +45,7 @@ async def submit_conversation(
             status_code=400,
             detail=f"No utterances found for role '{request.role}'. Please check the input data and try again."
         )
-    if len(filtered_conversation_data) > 100 and not authoriztion:
+    if len(filtered_conversation_data) > 100 and not authorization:
         raise HTTPException(
             status_code=400,
             detail="The maximum number of conversations that can be analysed in a single request without authorization is 100."
@@ -53,7 +53,7 @@ async def submit_conversation(
     if len(filtered_conversation_data) == 0 :
         raise HTTPException(
             status_code=400,
-            detail=f"The input data filtered by (role = {role})is empty."
+            detail=f"The input data filtered by (role = {request.role})is empty."
         )
     
     task = celery_app.send_task(
